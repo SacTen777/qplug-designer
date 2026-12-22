@@ -88,3 +88,17 @@ checkbox.addEventListener('change', () => {
 });
 
 renderRecentProjects();
+
+// dropping a .qproj file onto the start screen opens it
+document.addEventListener('dragover', (ev) => {
+  if (ev.dataTransfer && ev.dataTransfer.types && Array.prototype.indexOf.call(ev.dataTransfer.types, 'Files') >= 0) {
+    ev.preventDefault();
+    ev.dataTransfer.dropEffect = 'copy';
+  }
+});
+document.addEventListener('drop', (ev) => {
+  const f = ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0];
+  if (!f) return;
+  ev.preventDefault();
+  if (/\.qproj$/i.test(f.name)) ipcRenderer.send('openDroppedProject', f.path);
+});

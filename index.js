@@ -297,6 +297,44 @@ const openProjectPath = async (filePath) => {
   }
 };
 
+// a .qproj path from a command line (drag & drop on the exe / shortcut, "Open with", terminal)
+function projectFileFromArgv(argv) {
+  if (!Array.isArray(argv)) return null;
+  for (const a of argv) {
+    if (typeof a !== 'string' || !a || a.startsWith('-')) continue;
+    if (/\.qproj$/i.test(a) && fs.existsSync(a)) return a;
+  }
+  return null;
+}
+
+// open a project that comes from outside the window (command line, second instance, dropped file);
+// same "save first?" guard as opening a project from the Start Screen
+async function openProjectFromOutside(filePath) {
+  if (!filePath || !fs.existsSync(filePath)) return;
+  if (mainWindow && !mainWindow.isDestroyed() && mainWindow.webContents.isLoading()) {
+    mainWindow.webContents.once('did-finish-load', () => setTimeout(() => openProjectFromOutside(filePath), 350));
+    return;
+  }
+  if (StartScreen && !StartScreen.isDestroyed()) StartScreen.hide();
+  if (!hasSaved) {
+    const choice = dialog.showMessageBoxSync(mainWindow, {
+      type: 'question',
+      buttons: ['Cancel', 'No', 'Yes'],
+      noLink: true,
+      title: 'Open project?',
+      message: 'Do you want to save first?',
+      cancelId: 0,
+      defaultId: 0
+    });
+    if (choice === 0) return;
+    if (choice === 2) {
+      if (savedFilePath) await updateSavedFile();
+      else await saveArrayToFile();
+    }
+  }
+  await openProjectPath(filePath);
+}
+
 const openFile = async () => {
   try {
     const result = await dialog.showOpenDialog(mainWindow, {
@@ -882,24 +920,12 @@ ipcMain.on('openRecentFolder', (event, filePath) => {
   else shell.openPath(path.dirname(filePath));
 });
 ipcMain.on('openRecentProject', async (event, filePath) => {
-  if (StartScreen && !StartScreen.isDestroyed()) StartScreen.hide();
-  if (!hasSaved) {
-    const choice = dialog.showMessageBoxSync(mainWindow, {
-      type: 'question',
-      buttons: ['Cancel', 'No', 'Yes'],
-      noLink: true,
-      title: 'Open project?',
-      message: 'Do you want to save first?',
-      cancelId: 0,
-      defaultId: 0
-    });
-    if (choice === 0) return;
-    if (choice === 2) {
-      if (savedFilePath) await updateSavedFile();
-      else await saveArrayToFile();
-    }
-  }
-  await openProjectPath(filePath);
+  await openProjectFromOutside(filePath);
+});
+
+// a .qproj dropped onto the app window (renderer: MODULES/_NodeJs/FileDrop.js)
+ipcMain.on('openDroppedProject', (event, filePath) => {
+  openProjectFromOutside(filePath);
 });
 
 // ---------- MCP endpoint (local HTTP JSON-RPC for MODULES/mcp/qplug-mcp.js) ----------
@@ -1053,17 +1079,43 @@ function startMcpServer() {
   }
 }
 
-app.whenReady().then(() => {
-  // no spell checker -> no red wavy underlines in any text field (all windows share this session)
-  try { session.defaultSession.setSpellCheckerEnabled(false); } catch (e) { }
-  buildMenu();
-  createWindow();
-  execJS('void 0;').catch(() => { });
-  // the renderer notifies once its shell is up -> attach close guard
-  ipcMain.on('renderer-ready', () => { });
-  setTimeout(() => { createStartScreen(); }, 700);
-  startMcpServer();
-});
+// Single instance: a second launch (e.g. a .qproj dropped on the exe while QPlug Designer is
+// already running) hands its command line over to the running window instead of opening a
+// second app.
+const gotSingleInstanceLock = app.requestSingleInstanceLock();
+if (!gotSingleInstanceLock) {
+  app.quit();
+} else {
+  app.on('second-instance', (event, argv) => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      mainWindow.show();
+      mainWindow.focus();
+    }
+    const f = projectFileFromArgv(argv);
+    if (f) openProjectFromOutside(f);
+  });
+
+  app.whenReady().then(() => {
+    // no spell checker -> no red wavy underlines in any text field (all windows share this session)
+    try { session.defaultSession.setSpellCheckerEnabled(false); } catch (e) { }
+    buildMenu();
+    createWindow();
+    execJS('void 0;').catch(() => { });
+    // the renderer notifies once its shell is up -> attach close guard
+    ipcMain.on('renderer-ready', () => { });
+    setTimeout(() => { createStartScreen(); }, 700);
+    startMcpServer();
+
+    // QPlug Designer was started with a .qproj (dropped on the exe / shortcut, "Open with", command line)
+    const startupProject = projectFileFromArgv(process.argv);
+    if (startupProject && mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.once('did-finish-load', () => {
+        setTimeout(() => { openProjectFromOutside(startupProject); }, 350);
+      });
+    }
+  });
+}
 
 app.on('will-quit', () => { mcpRemoveInfo(); });
 
