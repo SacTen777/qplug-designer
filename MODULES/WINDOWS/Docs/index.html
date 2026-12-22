@@ -1,0 +1,1268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Documentation — QPlug Designer</title>
+  <link rel="stylesheet" href="../../_NodeJs/scrollbar.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="titlebar">
+    <img src="../../../IMG/Title/title.png" alt="">
+    <span class="app">QPlug Designer</span>
+    <span class="sep">·</span>
+    <span class="sub">Documentation</span>
+  </div>
+
+  <div id="layout">
+    <aside id="sidebar">
+      <div id="searchWrap">
+        <input id="search" type="text" placeholder="Search documentation…" spellcheck="false">
+      </div>
+      <nav id="tree"></nav>
+    </aside>
+
+    <main id="content">
+
+      <!-- ============================== INTRODUCTION ============================== -->
+      <section id="intro" data-title="Introduction">
+        <h1>QPlug Designer</h1>
+        <p class="lead">QPlug Designer is a visual development environment for <b>Q-SYS Designer plugins</b>.
+          You design the plugin's user interface, properties, pins, embedded audio components and Lua code
+          in one window — and export a ready-to-use <code>.qplug</code> file (or an encrypted <code>.qplugx2</code>).</p>
+
+        <figure>
+          <img src="img/overview.png" alt="QPlug Designer main window">
+          <figcaption>The main window with a demo plugin in the default workspace: Plugin Setup, Layers and Pages (left),
+            UI Editor with Properties beside it (top right), Schematic and Script Editor (bottom right).</figcaption>
+        </figure>
+
+        <h2>What is a plugin?</h2>
+        <p>A Q-SYS plugin is a Lua file that tells Q-SYS Designer what the plugin looks like and how it behaves.
+          It is built from a set of reserved functions:</p>
+        <table class="ref">
+          <tr><th>Function</th><th>Purpose</th><th>Edited in</th></tr>
+          <tr><td><code>PluginInfo</code></td><td>Name, version, GUID, author …</td><td>Plugin Setup → Plugin Info</td></tr>
+          <tr><td><code>GetProperties()</code></td><td>User-configurable properties shown in Q-SYS Designer</td><td>Plugin Setup → Plugin Properties</td></tr>
+          <tr><td><code>RectifyProperties(props)</code></td><td>Fix property values when a property changes</td><td>Script Editor → RectifyProperties tab</td></tr>
+          <tr><td><code>GetControls(props)</code></td><td>The plugin's controls (buttons, knobs, …)</td><td>Add menu / Properties</td></tr>
+          <tr><td><code>GetPages(props)</code></td><td>Pages of the plugin UI</td><td>Pages pane</td></tr>
+          <tr><td><code>GetControlLayout(props)</code></td><td>Position, size and look of every control + graphics</td><td>UI Editor / Properties</td></tr>
+          <tr><td><code>GetPins(props)</code></td><td>Audio / serial pins of the plugin</td><td>Plugin Setup → Pins</td></tr>
+          <tr><td><code>GetComponents(props)</code></td><td>Embedded native Q-SYS audio components</td><td>Schematic</td></tr>
+          <tr><td><code>GetWiring(props)</code></td><td>Audio wiring between pins and components</td><td>Schematic</td></tr>
+          <tr><td>Top-level code<br>(<code>Preload Code</code> tab)</td><td>Constants, colour tables and helper functions the reserved functions use</td><td>Script Editor → Preload Code tab</td></tr>
+          <tr><td><code>if Controls then … end</code></td><td>Runtime logic (event handlers, timers, …)</td><td>Script Editor</td></tr>
+        </table>
+
+        <h2>Two file types</h2>
+        <ul>
+          <li><b>Project file (<code>.qproj</code>)</b> — the editable project with all settings, scripts and the window layout.
+            Saved and opened with <b>Start → Save / Open</b>.</li>
+          <li><b>Plugin file (<code>.qplug</code> / <code>.qplugx2</code>)</b> — the generated Lua plugin for Q-SYS Designer,
+            created with <b>Export</b>. <code>.qplugx2</code> is the encrypted variant.</li>
+        </ul>
+
+        <h2>At a glance</h2>
+        <table class="ref">
+          <tr><th>Part</th><th>What it does</th></tr>
+          <tr><td><a href="#graphic-editor" data-goto="graphic-editor"><b>UI Editor</b></a></td><td>WYSIWYG canvas: add, move, resize
+            and align controls and graphics, zoom, snapping, copy &amp; paste.</td></tr>
+          <tr><td><a href="#layers-pages" data-goto="layers-pages"><b>Layers &amp; Pages</b></a></td><td>Z-order of the elements and
+            multiple pages for the plugin UI.</td></tr>
+          <tr><td><a href="#control-properties" data-goto="control-properties"><b>Properties</b></a></td><td>Every Q-SYS control
+            and layout setting for the selected element, and the properties of the selected Schematic node.</td></tr>
+          <tr><td><a href="#plugin-properties" data-goto="plugin-properties"><b>Plugin Setup</b></a></td><td>Plugin info, user
+            properties (<code>GetProperties</code>), pins, export.</td></tr>
+          <tr><td><a href="#script-editor" data-goto="script-editor"><b>Script Editor</b></a></td><td>Lua script tabs with
+            autocomplete, snippets and live syntax check; Script Order, Preload Code and RectifyProperties() tabs.</td></tr>
+          <tr><td><a href="#process-editor" data-goto="process-editor"><b>Schematic</b></a></td><td>Embedded Q-SYS audio
+            components and their wiring (<code>GetComponents</code> / <code>GetWiring</code>).</td></tr>
+          <tr><td><a href="#export" data-goto="export"><b>Export</b></a></td><td>Plain <code>.qplug</code> or encrypted
+            <code>.qplugx2</code>.</td></tr>
+          <tr><td><a href="#workspaces" data-goto="workspaces"><b>Extras</b></a></td><td>Custom workspaces, undo/redo, this
+            documentation (<kbd>F1</kbd>) and automation via MCP.</td></tr>
+        </table>
+
+        <div class="note">
+          <b>Tip:</b> Press <kbd>F1</kbd> at any time to open this documentation. The window can stay open next to the app.
+        </div>
+      </section>
+
+      <!-- ============================== GETTING STARTED ============================== -->
+      <section id="start" data-title="Getting Started">
+        <h1>Getting Started</h1>
+        <p>The usual workflow is: create a project → add controls and graphics → set up properties and pins →
+          write the runtime script → validate and export.</p>
+
+        <h2 id="start-screen">Start Screen</h2>
+        <p>When QPlug Designer starts, the <b>Start Screen</b> appears. It can also be opened at any time with the
+          <b>home button</b> at the left of the menu bar.</p>
+        <figure>
+          <img src="img/start-screen.png" alt="Start screen">
+          <figcaption>Start Screen with recent projects.</figcaption>
+        </figure>
+        <ul>
+          <li><b>New Project</b> — start with an empty project (one page, one script tab).</li>
+          <li><b>Open Project…</b> — open a <code>.qproj</code> file from disk.</li>
+          <li><b>Recent Projects</b> — double-click an entry to open it. The <b>Folder</b> button on the right opens the
+            folder that contains the project file. The list keeps the last 20 projects.</li>
+          <li><b>Show at startup</b> — show the Start Screen every time the app starts.</li>
+          <li><b>Empty list</b> — clear the recent projects list.</li>
+        </ul>
+
+        <h2 id="window-layout">Window Layout</h2>
+        <p>The workspace is split into dockable panes. Drag a pane by its tab to rearrange it, drop it on another pane
+          to create tabs, or drop it on the window edge to split the area. The layout is saved with the project.
+          The <b>default arrangement</b> (<b>Reset Window Layout</b>) shows Plugin Setup, Layers and Pages in the left column,
+          the UI Editor with Properties beside it, and the Schematic and Script Editor underneath.</p>
+        <table class="ref">
+          <tr><th>Pane</th><th>What it is for</th></tr>
+          <tr><td><b>UI Editor</b></td><td>The plugin panel: place, move and resize controls and graphics.</td></tr>
+          <tr><td><b>Layers</b></td><td>All elements of the current page in z-order (front = top).</td></tr>
+          <tr><td><b>Pages</b></td><td>Pages of the plugin UI (multi-page plugins).</td></tr>
+          <tr><td><b>Plugin Setup</b></td><td>Plugin info, properties, pins and the export buttons.</td></tr>
+          <tr><td><b>Properties</b></td><td>Properties of the selected element — or of the selected Schematic node.</td></tr>
+          <tr><td><b>Script Editor</b></td><td>Lua runtime code in tabs, plus the pinned <i>Script Order</i> and <i>RectifyProperties</i> tabs.</td></tr>
+          <tr><td><b>Schematic</b></td><td>Embedded Q-SYS audio components and their wiring.</td></tr>
+        </table>
+        <p><b>Start → Workspaces → Reset Window Layout</b> restores the default arrangement; <b>UI Editor → View → Center View</b>
+          (<kbd>Ctrl</kbd>+<kbd>0</kbd>) centres the UI Editor on the panel. The <b>^</b> button at the right end of the
+          ribbon collapses the menu to its tab bar to give the panes more room.</p>
+
+        <p><b>Window size:</b> on the very first start QPlug Designer opens maximised. From then on the window reopens
+          exactly as it was closed — maximised, or with the last size and position (stored in <code>windowBounds.json</code>
+          in the app's user data folder).</p>
+        <p><b>Layout memory:</b> the pane arrangement is stored twice — as your default (a new project starts with the
+          arrangement you used last) and inside every <code>.qproj</code> file (opening a project restores the layout it
+          was saved with).</p>
+        <p><b>View at start:</b> when a project is opened, the UI Editor zooms the panel so it fits into the pane and
+          centres it. Zooming or panning by hand switches the automatic re-fit off until the next project is opened or
+          <b>Center View</b> is pressed.</p>
+
+        <h2 id="workspaces">Custom Workspaces</h2>
+        <p>Any arrangement you like can be stored as a named workspace and applied again later:</p>
+        <ul>
+          <li><b>Start → Workspaces → Save Workspace…</b> asks for a name and stores the current pane arrangement.</li>
+          <li>The saved workspaces are listed under <b>My Workspaces</b> — click a name to apply it, click <b>✕</b> to delete it.</li>
+          <li>Workspaces are stored in the app's user data folder (<code>workspaces.json</code>), so they are available in
+            every project.</li>
+        </ul>
+
+        <h2 id="save-open">Saving &amp; Opening</h2>
+        <ul>
+          <li><b>Start → Save</b> (<kbd>Ctrl</kbd>+<kbd>S</kbd>) saves the project to its <code>.qproj</code> file;
+            <b>Save as</b> (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd>) asks for a new path.</li>
+          <li>An asterisk after the project name (top bar) means there are unsaved changes.</li>
+          <li><b>Ctrl+Z / Ctrl+Y</b> undo and redo changes (the arrows in the top bar do the same).</li>
+          <li>Exporting a plugin (<code>.qplug</code>) does <i>not</i> save the project — use Save for that.</li>
+        </ul>
+      </section>
+
+      <!-- ============================== GRAPHIC EDITOR ============================== -->
+      <section id="graphic-editor" data-title="UI Editor">
+        <h1>UI Editor</h1>
+        <p>The UI Editor shows the plugin panel exactly as it will appear in Q-SYS Designer. The light area is the
+          panel (<b>Panel Width × Panel Height</b> from Plugin Info); it grows automatically if elements are placed outside.
+          Directly above the panel sits a blue title bar with the plugin label (<b>Name vVersion</b>) and a close glyph —
+          purely decorative, it makes the canvas look like a plugin window in Q-SYS Designer. It scales and moves with
+          the panel and is not part of the exported plugin.</p>
+        <figure>
+          <img src="img/graphic-editor.png" alt="UI Editor">
+          <figcaption>UI Editor with a header, a group box, labels, a knob, a button, an LED and a fader.</figcaption>
+        </figure>
+
+        <h2>Elements sidebar</h2>
+        <p>The sidebar on the left lists every element that can be added, grouped into <b>Controls</b> and <b>Graphics</b>:</p>
+        <ul>
+          <li><b>Click</b> an entry to add it to the panel.</li>
+          <li><b>Drag</b> an entry onto the canvas to drop it where you want it — the element is centred under the cursor.</li>
+          <li><b>Image…</b> and <b>SVG…</b> open a file dialog and place the chosen picture on the panel.</li>
+          <li>The search box filters the list.</li>
+        </ul>
+        <p><b>Controls</b> — Button, Text, Indicator, Knob, Fader. A control also gets an entry in <code>GetControls</code>;
+          its name is used in Lua as <code>Controls.&lt;Name&gt;</code>. <b>Graphics</b> — Group Box, Label, Text, Header,
+          Rectangle, Image, SVG. Graphics are decoration only.</p>
+
+        <h2>Alignment toolbar</h2>
+        <p>The horizontal toolbar at the top centre of the canvas aligns the selected elements (select two or more with
+          Ctrl+click): align left / right / top / bottom, centre horizontally / vertically, distribute horizontally /
+          vertically (3 or more elements), same width / same height. The same commands are in the <b>UI Editor</b> ribbon tab.</p>
+
+        <h2>Selecting, moving and resizing</h2>
+        <ul>
+          <li><b>Click</b> an element to select it. <b>Ctrl+click</b> or <b>Shift+click</b> adds/removes elements (multi-select).</li>
+          <li><b>Drag</b> on empty space to draw a rubber band and select everything it touches.</li>
+          <li>Drag the selection to move it; use the eight handles to resize it. With several elements selected, dragging moves the whole group.</li>
+          <li><b>Arrow keys</b> nudge the selection by 1 px.</li>
+          <li><b>Delete</b> / <b>Backspace</b> removes the selected elements.</li>
+          <li><b>Double-click</b> a control to rename it, or a text graphic to edit its text.</li>
+          <li>Click on empty space (inside or outside the panel) to clear the selection.</li>
+        </ul>
+
+        <h2>Snapping and navigation</h2>
+        <ul>
+          <li>While dragging or resizing, edges snap to the edges of other elements <b>and to the panel edges</b>.
+            Hold <kbd>Ctrl</kbd> to temporarily disable snapping.</li>
+          <li><b>Mouse wheel</b> scrolls, <kbd>Ctrl</kbd>+<b>wheel</b> zooms.</li>
+          <li><b>Shift+drag</b> on empty space pans the view.</li>
+          <li>The <b>zoom controls</b> at the top right: zoom in, zoom out, and <b>center view</b> (fits the panel into the pane).</li>
+        </ul>
+        <div class="note"><b>Note:</b> The editor is intentionally simple — sizes and colours are what matter.
+          The exact Q-SYS look (gradients, icon artwork) is applied by Q-SYS Designer at runtime.</div>
+      </section>
+
+      <!-- ============================== LAYERS & PAGES ============================== -->
+      <section id="layers-pages" data-title="Layers &amp; Pages">
+        <h1>Layers &amp; Pages</h1>
+
+        <h2 id="layers">Layers</h2>
+        <p>The Layers pane lists the elements of the <b>active page</b> only. The list order is the <b>z-order</b>:
+          the top entry is drawn in front (it gets the highest <code>ZOrder</code> in the export). Elements that live on
+          other pages keep their place in the z-order but are not shown here — a note at the bottom of the list tells
+          how many elements are on other pages (switch the page in the <a href="#pages" data-goto="pages">Pages</a> pane to
+          see them).</p>
+        <figure>
+          <img src="img/layers.png" alt="Layers pane">
+          <figcaption>Layers list: controls and graphics of the page.</figcaption>
+        </figure>
+        <ul>
+          <li><b>Click</b> an entry to select the element in the UI Editor (Ctrl/Shift for multi-select).</li>
+          <li><b>Drag</b> entries to change the stacking order.</li>
+          <li><b>Double-click</b> a control name to rename it (also renames it in the script references).</li>
+          <li>Per control: change the <b>type</b> and the <b>count</b> (number of copies, or <i>×N (prop)</i> when the count comes from a plugin property).</li>
+          <li><b>✕</b> or the <b>Delete</b> key removes the selected elements.</li>
+        </ul>
+
+        <h2 id="pages">Pages</h2>
+        <p>Plugins can have several pages (tabs in the Q-SYS plugin UI). Each page has its own graphics and control positions;
+          controls exist once per plugin and can be placed on any page.</p>
+        <figure>
+          <img src="img/pages.png" alt="Pages pane">
+          <figcaption>Pages pane with two pages.</figcaption>
+        </figure>
+        <ul>
+          <li><b>Click</b> a page to make it the active page (the UI Editor shows it).</li>
+          <li><b>Double-click</b> to rename, <b>drag</b> to reorder, <b>✕</b> (or <b>Delete</b>) to remove a page.</li>
+          <li><b>+ New Page</b> adds a page. <b>Pages → Duplicate Page</b> (ribbon) copies a page with its graphics and
+            control positions.</li>
+          <li>With more than one page, Properties shows a <b>Page</b> selector for the selected element.</li>
+        </ul>
+        <div class="note">In the export, multi-page plugins get <code>GetPages()</code> and a
+          <code>if CurrentPage == "…" then</code> branch per page in <code>GetControlLayout</code>.</div>
+      </section>
+
+      <!-- ============================== PLUGIN PROPERTIES ============================== -->
+      <section id="plugin-properties" data-title="Plugin Setup">
+        <h1>Plugin Setup</h1>
+        <p>This pane contains everything that belongs to the plugin as a whole: the plugin info, the user-configurable
+          properties, the pins and the export buttons.</p>
+        <figure>
+          <img src="img/plugin-properties.png" alt="Plugin Setup pane">
+          <figcaption>Plugin Setup: Plugin Info, Plugin Setup table and Pins.</figcaption>
+        </figure>
+
+        <h2>Plugin Info</h2>
+        <table class="ref">
+          <tr><th>Field</th><th>Meaning</th></tr>
+          <tr><td><b>Name</b></td><td>Plugin name shown in Q-SYS Designer.</td></tr>
+          <tr><td><b>Version</b> / <b>Build Version</b></td><td>Version strings (<code>Version</code>, <code>BuildVersion</code>).</td></tr>
+          <tr><td><b>Id</b></td><td>Unique GUID of the plugin. A new GUID is generated automatically; <b>↻</b> creates another one.
+            <b>Every plugin needs its own Id</b> — plugins with the same Id collide in Q-SYS Designer.</td></tr>
+          <tr><td><b>Author</b></td><td>Name / contact info of the author (optional).</td></tr>
+          <tr><td><b>Manufacturer</b></td><td>Manufacturer of the product the plugin integrates (optional).</td></tr>
+          <tr><td><b>Model</b></td><td>Model name of the product the plugin integrates (optional), e.g. <code>MX30</code> →
+            <code>Model = "MX30"</code> in PluginInfo.</td></tr>
+          <tr><td><b>Reflect Type</b></td><td>Q-SYS Reflect reporting type (optional). Enter the Reflect type such as
+            <code>Reflect.Types.AudioIO</code>; the export writes <code>Type = Reflect and Reflect.Types.AudioIO or 0</code>, so
+            it also works on Q-SYS versions without Reflect.</td></tr>
+          <tr><td><b>Description</b></td><td>Short description.</td></tr>
+          <tr><td><b>Pretty name</b></td><td>Schematic block name (<code>GetPrettyName</code>). Empty = use Name.</td></tr>
+          <tr><td><b>Block color</b></td><td>Colour of the plugin block in the schematic (<code>GetColor</code>).</td></tr>
+          <tr><td><b>Panel Width / Height</b></td><td>Size of the plugin panel in pixels (the UI Editor canvas).</td></tr>
+          <tr><td><b>ShowDebug</b></td><td>Enables the debug output of the plugin.</td></tr>
+          <tr><td><b>IsManaged</b></td><td>Adds the plugin to the managed inventory of the design.</td></tr>
+          <tr><td><b>ExcludeLicense</b></td><td>Excludes the plugin from the license report.</td></tr>
+        </table>
+
+        <h2>Plugin Properties (GetProperties)</h2>
+        <p>These are the fields the user sees in Q-SYS Designer's Properties panel. Add a row with
+          <b>+ Add property</b> (choose the type first) and edit it directly in the table:</p>
+        <table class="ref">
+          <tr><th>Column</th><th>Meaning</th></tr>
+          <tr><td><b>Name</b></td><td>Property name — used in Lua as <code>props["Name"].Value</code>.</td></tr>
+          <tr><td><b>Type</b></td><td><code>String</code>, <code>Integer</code>, <code>Double</code>, <code>Boolean</code> or <code>Enum</code>.</td></tr>
+          <tr><td><b>Value</b></td><td>Default value (text field, checkbox or dropdown depending on the type).</td></tr>
+          <tr><td><b>Min / Max</b></td><td>Limits for Integer and Double properties.</td></tr>
+        </table>
+        <p>Click a row to edit its details below the table: <b>Choices</b> (comma separated, for Enum),
+          <b>Header</b> (group header shown above the property), <b>Comment</b> and <b>Description</b>.</p>
+        <div class="note"><b>Q-SYS property types:</b> <code>string</code> (text), <code>integer</code> (whole number),
+          <code>double</code> (floating point), <code>boolean</code> (Yes/No combo, <code>true</code>/<code>false</code> at runtime),
+          <code>enum</code> (combo box of the Choices). Min/Max apply to Integer and Double.</div>
+
+        <h2>Pins (GetPins)</h2>
+        <p>Pins are the audio/serial connection points of the plugin in the Q-SYS schematic.</p>
+        <ul>
+          <li><b>Name</b> — pin name (e.g. <code>In 1</code>, <code>Out 1</code>).</li>
+          <li><b>Direction</b> — <code>input</code> or <code>output</code>.</li>
+          <li><b>Domain</b> — <code>(audio)</code> or <code>serial</code>.</li>
+          <li><b>+ Add pin</b> adds a row. Each pin appears as a locked node in the Schematic.</li>
+        </ul>
+
+        <h2>Export</h2>
+        <p>At the bottom: <b>Export .qplug</b> (plain Lua) and <b>Export .qplugx2</b> (encrypted). See
+          <a href="#export" data-goto="export">Export &amp; Q-SYS</a> for details.</p>
+      </section>
+
+      <!-- ============================== CONTROL PROPERTIES ============================== -->
+      <section id="control-properties" data-title="Properties">
+        <h1>Properties</h1>
+        <p>This pane always shows the properties of what is currently selected: an element in the UI Editor,
+          or a node in the Schematic.</p>
+        <figure>
+          <img src="img/control-properties.png" alt="Properties for a control">
+          <figcaption>Properties for the selected knob.</figcaption>
+        </figure>
+
+        <h2>Element section</h2>
+        <ul>
+          <li><b>Name</b> — control name (<code>Controls.&lt;Name&gt;</code> in Lua).</li>
+          <li><b>Control type</b> — Button, Text, Indicator, Knob, Fader or Label.</li>
+          <li><b>Pretty name</b> — group/name shown in the Q-SYS control panel (<code>Group~Name</code>).</li>
+          <li><b>Legend / Text</b> — button label or text of a text element.</li>
+          <li><b>X / Y / Width / Height</b> — position and size in pixels.</li>
+          <li><b>Page</b> — the page the element belongs to (only shown with several pages).</li>
+        </ul>
+
+        <h2>Array Elements</h2>
+        <p>Makes a control repeat N times (e.g. a row of buttons):</p>
+        <ul>
+          <li><b>Stacking</b> — Vertical (top → bottom) or Horizontal (left → right).</li>
+          <li><b>Count source</b> — <i>Fixed count</i> (number below) or <i>Plugin property</i>
+            (the count comes from an integer property, e.g. <code>InputCount</code>; a property is created automatically if needed).</li>
+          <li>With a property: choose the property and its <b>Start</b> value, <b>Min</b> and <b>Max</b>.</li>
+          <li><b>Gap (px)</b> — space between the array elements (default 3 px). The exported layout loop uses
+            <code>Size + Gap</code> as the step between the copies.</li>
+        </ul>
+        <p><b>Edit element</b> — in Q-SYS every element of an array has its own layout entry (<code>NAME 1</code>,
+          <code>NAME 2</code>, …). <i>All elements (base)</i> edits the shared layout (the normal case). Pick a single
+          element (<i>1: NAME 1</i>, …) to give it its own position, size or style — e.g. different column positions on
+          another page, or a different look for one button. Elements with their own layout are marked with a <b>•</b> in
+          the list. While an element is selected a hint line below shows which element is being edited and offers
+          <b>Reset</b>, which drops the element's own layout and returns it to the base layout.</p>
+
+        <h2>Control (Q-SYS GetControls)</h2>
+        <table class="ref">
+          <tr><th>Field</th><th>Meaning</th></tr>
+          <tr><td><b>Button type</b></td><td>Toggle, Momentary, Trigger, StateTrigger, On, Off, Custom.</td></tr>
+          <tr><td><b>Control unit</b></td><td>dB, Hz, Float, Integer, Pan, Percent, Position, Seconds (knobs and faders).</td></tr>
+          <tr><td><b>Indicator type</b></td><td>Led, Meter, Text, Status.</td></tr>
+          <tr><td><b>Min / Max / Default value</b></td><td>Value range and initial value of the control.</td></tr>
+          <tr><td><b>Pin style</b></td><td>Input, Output, Both or None — whether the control gets a control pin.</td></tr>
+          <tr><td><b>User pin</b></td><td>Marks the control pin as a user pin.</td></tr>
+          <tr><td><b>Icon / Icon type</b></td><td>Q-SYS icon name, or <b>Choose image / SVG…</b> to use your own image (IconType Image/SVG).</td></tr>
+        </table>
+
+        <h2>Style (Q-SYS layout)</h2>
+        <p>New elements are created with Q-SYS defaults already filled in (font Roboto 12 Regular, text colour black,
+          stroke 1 px black, margin 0, padding 1, alignment Center, plus the typical colour and corner radius of the
+          element type) — the fields below show real values right away and the exported layout matches the preview.</p>
+        <p>Everything that controls the look of the element: <b>Display style</b> (Button, Text, Knob, Fader, Meter, Led,
+          Indicator, ListBox, ComboBox, Media, None), colours (Color, Text color, Fill, Stroke color, Off color,
+          Background color, Icon color), <b>Stroke width</b>, <b>Corner radius</b>, <b>Margin</b>, <b>Padding</b>,
+          <b>Font size</b>, <b>Font</b>, <b>Font style</b> (dropdown with the Q-SYS styles of the selected font — e.g. Roboto:
+          Thin, Thin Italic, Light, Light Italic, Regular, Italic, Medium, Medium Italic, Bold, Bold Italic, Black,
+          Black Italic; Montserrat also has ExtraLight, SemiBold, ExtraBold), <b>Text align</b>, <b>Vertical align</b>, <b>Word wrap</b>,
+          <b>Button style</b> (Toggle, Momentary, Trigger, …), <b>Button look</b> (Gloss/Flat), <b>Custom up/down text</b>,
+          <b>Unlink off color</b>, <b>Textbox style</b>, <b>Show textbox</b>, <b>Read only</b>, <b>Meter style</b> and
+          <b>CSS class name</b>.</p>
+        <div class="note">Colours are picked with the colour picker (click the swatch) and stored as <code>#rrggbb</code>.
+          The <b>×</b> button next to a swatch resets the colour to the Q-SYS default.</div>
+
+        <h2 id="node-properties">Process node properties</h2>
+        <p>When a node is selected in the Schematic, this pane shows the node instead of the element:</p>
+        <figure>
+          <img src="img/control-properties-node.png" alt="Properties for a process node">
+          <figcaption>Properties of the embedded Gain component: filter, typed fields with ranges and the runtime controls list.</figcaption>
+        </figure>
+        <ul>
+          <li><b>Component name</b> — the name used in <code>GetComponents</code> / <code>GetWiring</code>.</li>
+          <li>All catalog properties of the component: numbers with their range (values are clamped), dropdowns for
+            enumerations, checkboxes for booleans. The small line under each name shows the Lua key and the range.</li>
+          <li><b>↺</b> resets a value to its default; the <b>filter</b> box finds properties quickly.</li>
+          <li>Properties that change the node's pins (<code>n_inputs</code>, …) are marked with a blue bar.</li>
+          <li><b>Controls (runtime)</b> lists the component's runtime controls (name, type, direction) for scripting.</li>
+          <li>Components without design-time properties (e.g. <i>Ping</i>) say so and still list their runtime controls.</li>
+        </ul>
+      </section>
+
+      <!-- ============================== SCRIPT EDITOR ============================== -->
+      <section id="script-editor" data-title="Script Editor">
+        <h1>Script Editor</h1>
+        <p>The Script Editor holds the plugin's Lua runtime code. Every script is a tab; all tabs are merged into the
+          runtime block of the exported plugin.</p>
+        <figure>
+          <img src="img/script-editor.png" alt="Script Editor">
+          <figcaption>Script Editor: the pinned Script Order tab, the Preload Code tab, Lua script tabs and the pinned RectifyProperties() tab.</figcaption>
+        </figure>
+
+        <h2>Tabs</h2>
+        <ul>
+          <li><b>+</b> adds a new script tab. <b>Double-click</b> a tab to rename it, <b>drag</b> to reorder, <b>✕</b> to close it
+            (the last Lua tab cannot be closed).</li>
+          <li><b>Script Order</b> (first tab, cannot be closed or dragged) shows a sortable list of all scripts. Drag the
+            entries into the order they should be merged in the exported plugin; a new script is added at the bottom.
+            This list is the <b>only</b> place that defines the export order — dragging the script tabs only changes
+            their visual order.</li>
+          <li><b>Preload Code</b> (pinned, right after Script Order) holds the top-level code that is written to the very top of
+            the exported file — see <a href="#preload">Preload Code tab</a> below.</li>
+          <li>All scripts are exported one after another with a <code>-- ===== Script: name =====</code> header.</li>
+          <li>The code is wrapped in <code>if Controls then … end</code> automatically if you did not write that block yourself.</li>
+        </ul>
+
+        <h2 id="preload">Preload Code tab</h2>
+        <p>The teal <b>⚙ Preload Code</b> tab is always present and cannot be closed or dragged. Its code is inserted
+          <b>verbatim at the very top of the exported plugin</b> — directly after <code>PluginInfo</code> and before all
+          reserved functions (<code>GetPrettyName</code>, <code>GetProperties</code>, <code>RectifyProperties</code>,
+          <code>GetControls</code>, <code>GetControlLayout</code>, …). That is where real plugins keep their constants,
+          colour tables and helper functions, because the reserved functions run at <b>design time</b> in Q-SYS Designer.</p>
+        <ul>
+          <li>Write <b>plain statements</b> — there is no function wrapper and Q-SYS does not call a function named
+            <code>Preload</code>. A <code>function Preload Code … end</code> would never run.</li>
+          <li>The code runs when Q-SYS loads the plugin (design time) and is also available at runtime.</li>
+          <li>Typical content: <code>Color = { Orange = {242,89,0}, White = {255,255,255} }</code>, constants such as
+            <code>PROP_MODE = "Mode"</code>, lookup tables, or helpers like
+            <code>function ChannelCount(props) return props["Channels"].Value end</code>.</li>
+          <li>Without it, <code>RectifyProperties</code> or <code>GetControlLayout</code> fail with errors such as
+            <i>“attempt to call a nil value (global 'GetAllBtnsEnabled')”</i> when they reference missing helpers.</li>
+          <li>Runtime logic does <b>not</b> belong here — put it into the normal script tabs (exported into
+            <code>if Controls then … end</code> at the end of the file).</li>
+          <li>While the tab is untouched it only shows an example as a comment and nothing is exported.</li>
+        </ul>
+        <pre><code>-- Preload: constants and helpers for the reserved functions
+Color = { Orange = { 242, 89, 0 }, White = { 255, 255, 255 } }
+MAX_CHANNELS = 8
+
+function ChannelCount(props)
+  return props["Channels"].Value or MAX_CHANNELS
+end</code></pre>
+
+        <h2 id="rectify-tab">RectifyProperties tab</h2>
+        <p>The amber <b>ƒ RectifyProperties</b> tab is always present and cannot be closed. It contains the body of the
+          <code>RectifyProperties(props)</code> function, which Q-SYS Designer calls whenever a property changes.</p>
+        <ul>
+          <li>While the tab is untouched it shows an example as a comment and nothing is exported.</li>
+          <li>Use it to keep dependent values valid, e.g. hide a control when a property is off:
+            <code>props["Level"].IsHidden = true</code>.</li>
+          <li><code>return props</code> is appended automatically on export — you do not need to write it.</li>
+        </ul>
+
+        <h2>Editing</h2>
+        <ul>
+          <li>Lua syntax highlighting, line numbers, 2-space indentation.</li>
+          <li><b>Autocomplete</b> while typing (and <kbd>Ctrl</kbd>+<kbd>Space</kbd>): Lua keywords, Q-SYS reserved functions,
+            <code>Controls.</code> followed by your control names, and members like <code>Controls.Level.Value</code>.</li>
+          <li><b>Tab strip</b>: the tabs keep their width and scroll with the mouse wheel when there are many scripts.</li>
+          <li><b>Find &amp; Replace</b> — <kbd>Ctrl</kbd>+<kbd>F</kbd> opens a VS Code-style find box at the <b>top right</b> of
+            the code pane. The box floats above the code, keeps its place while you keep working and stays open until you
+            close it with the <b>✕</b> button (or <kbd>Esc</kbd>).
+            <ul>
+              <li><b>All matches are highlighted</b> in the editor; the current one is orange and the counter next to the field
+                shows <i>“3 of 12”</i> — or <i>No results</i> when nothing matches.</li>
+              <li><b>Enter</b> / <b>↓</b> jumps to the next match, <b>Shift+Enter</b> / <b>↑</b> to the previous one (it wraps
+                around the file). <kbd>F3</kbd> / <kbd>Shift</kbd>+<kbd>F3</kbd> do the same.</li>
+              <li>The toggles inside the field: <b>Aa</b> Match Case (<kbd>Alt</kbd>+<kbd>C</kbd>), <b>ab</b> Match Whole Word
+                (<kbd>Alt</kbd>+<kbd>W</kbd>), <b>.*</b> Regular Expression (<kbd>Alt</kbd>+<kbd>R</kbd>). In regex mode the
+                replace field understands groups (<code>$1</code>, <code>$&amp;</code>); an invalid expression shows
+                <i>Invalid expression</i>.</li>
+              <li><b>Replace</b> — the <b>▸</b> chevron or <kbd>Ctrl</kbd>+<kbd>H</kbd> expands the second row with the replace
+                field. <b>Replace</b> (<kbd>Enter</kbd>) replaces the current match and jumps to the next one, <b>All</b>
+                (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Enter</kbd>) replaces every match at once.</li>
+              <li>If text is selected in the editor, <kbd>Ctrl</kbd>+<kbd>F</kbd> prefills the field with that text. The search
+                always works on the active tab — Lua scripts, Preload Code and RectifyProperties().</li>
+            </ul></li>
+        </ul>
+        <figure>
+          <img src="img/script-search.png" alt="Find and Replace widget in the Script Editor">
+          <figcaption>The find box at the top right of the code pane: option toggles, match counter, previous / next,
+            close, and the expanded Replace row. All matches are highlighted, the current one stronger.</figcaption>
+        </figure>
+
+        <h2 id="syntax-check">Real-time syntax check</h2>
+        <p>While you type, the editor checks the Lua syntax about 300 ms after the last keystroke — with the same Lua 5.3
+          parser that the validator uses, so a script that passes here compiles in Q-SYS Designer too.</p>
+        <ul>
+          <li>A syntax error marks the <b>line with a red background</b>, draws a red squiggly underline under the
+            offending code and puts a <b>red ✕ marker in the gutter</b> next to the line number.</li>
+          <li>Hover the marker or the underline to read the message, e.g. <i>Lua syntax error: ')' expected near 'end'</i>.</li>
+          <li>The check follows the active tab: every Lua script, the <b>Preload Code</b> code and the
+            <b>RectifyProperties()</b> body are checked on their own. The <code>if Controls then … end</code> wrapper and
+            the trailing <code>return props</code> are added automatically on export and are not part of the check.</li>
+          <li>An error at the end of the file (e.g. a missing <code>end</code>) is shown on the last non-empty line.</li>
+          <li>As soon as the error is fixed the marking disappears.</li>
+        </ul>
+        <div class="note"><b>Limits:</b> the parser reports <i>one</i> syntax error at a time — fix it and the next one
+          appears. It checks syntax only, not semantic mistakes (wrong API names, unknown globals, runtime errors).</div>
+        <h2>Snippets (ribbon: Script Editor)</h2>
+        <p>The <b>Script Editor</b> tab of the ribbon holds ready-made Lua and Q-SYS templates (about 90 buttons in five
+          cards). A click inserts the template at the caret of the active script tab — indented like the current line,
+          on its own line when the caret is at the end of a statement, inline when it follows an operator or space:</p>
+        <table class="ref">
+          <tr><th>Card</th><th>Templates</th></tr>
+          <tr><td><b>Script</b></td><td>New Script (large tile, adds a Lua tab)</td></tr>
+          <tr><td><b>Lua</b></td><td>if … then · if … else · elseif … then · for i = 1, 10 do · for … in pairs · while … do ·
+            repeat … until · function · local function · table · return · print()</td></tr>
+          <tr><td><b>Lua: Tables &amp; Strings</b></td><td>table.insert · table.concat · string.format · pcall ·
+            require("json") · require("rapidjson")</td></tr>
+          <tr><td><b>Controls</b></td><td>EventHandler · .Value · .String · .Boolean · .Position · .Legend · .Color ·
+            .IsInvisible · .IsDisabled · .RampTime · :Trigger() · [i].Value (array controls)</td></tr>
+          <tr><td><b>Properties &amp; Components</b></td><td>props[…].Value · props[…].IsHidden · Component.New ·
+            Component.GetControls · Component.GetComponents · NamedControl.SetValue</td></tr>
+          <tr><td><b>Timer</b></td><td>Timer.New() · t.EventHandler · t:Start(1) · t:Stop() · t:IsRunning() · Timer.CallAfter ·
+            Timer.Now()</td></tr>
+          <tr><td><b>Network</b></td><td>TcpSocket.New() · tcp:Connect · tcp:Write · tcp:ReadLine · tcp.EventHandler ·
+            UdpSocket.New() · udp:Open · udp:Send · udp.EventHandler · WebSocket.New() · ws:Connect · ws:Write</td></tr>
+          <tr><td><b>HTTP &amp; System</b></td><td>HttpClient.Download · Ssh.New() · Ping.New() · TcpSocketServer.New() ·
+            SerialPorts[1]:Open · SerialPorts EventHandler · Log.Message · Log.Error · System.Version · System.IsEmulating ·
+            Design.GetStatus() · dir.get</td></tr>
+          <tr><td><b>Data &amp; Crypto</b></td><td>json.encode · json.decode · Crypto.Base64Encode · Crypto.Base64Decode ·
+            Crypto.Digest · Crypto.HMAC · Crypto.MD5Compute · Crypto.Encrypt · Snapshot.Load · Snapshot.Save ·
+            Snapshot.GetNames · Notifications.Subscribe</td></tr>
+          <tr><td><b>More Q-SYS Libraries</b></td><td>Notifications.Publish · Notifications.Unsubscribe · Email.Send ·
+            QRCode.GenerateSVG · Mixer.New · ChannelGroup.Index · SNMPTrap.New · DanteBrowser.New · Uci.SetLayerVisibility ·
+            require("LuaXML") · require("bitstring")</td></tr>
+        </table>
+        <p>Placeholders are filled automatically: <code>ControlName</code> becomes the first control of the project and
+          <code>Property</code> the first plugin property. The templates follow the Q-SYS Help chapter
+          <i>Q-SYS Extensions to Lua</i> (Timer, Controls IO, Component, TcpSocket, UDPSocket, WebSocket, HttpClient, Ssh,
+          Ping, SerialPorts, Crypto, JSON, Log, System, Design, Snapshot, Notifications, NamedControl, dir, Email, QRCode,
+          Mixer, ChannelGroup, SNMPTrap, Dante API, Uci, LuaXML, bitstring).</p>
+
+        <div class="note"><b>Runtime example:</b><br>
+          <code>Controls.Level.EventHandler = function(ctl)</code><br>
+          <code>&nbsp;&nbsp;Controls.Status.Boolean = ctl.Value &gt; -60</code><br>
+          <code>end</code></div>
+      </section>
+
+
+      <!-- ============================== Q-SYS LUA ============================== -->
+      <section id="qsys-lua" data-title="Q-SYS Lua">
+        <h1>Q-SYS Lua</h1>
+        <p>A QPlug Designer project is exported as a <b>Q-SYS plugin</b> — one Lua file that Q-SYS Designer and the Q-SYS
+          Core load in a very specific way. This chapter explains the Q-SYS-specific parts of Lua and how they map to the
+          QPlug Designer panes: when your code runs, what <code>props</code> and <code>Controls</code> are, how timers and
+          embedded components work, the sandbox rules and the libraries Q-SYS adds to Lua.</p>
+
+        <h2 id="qsys-anatomy">How Q-SYS runs a plugin</h2>
+        <p>The same file is used in two phases — and your runtime code only runs in the second one:</p>
+        <table class="ref">
+          <tr><th>Phase</th><th>What Q-SYS does</th></tr>
+          <tr><td><b>Design time</b><br>(Q-SYS Designer)</td>
+            <td>Q-SYS reads <code>PluginInfo</code> and calls the <b>reserved functions</b> to build the plugin:
+              <code>GetColor</code>, <code>GetPrettyName</code>, <code>GetPages</code>, <code>GetProperties</code>,
+              <code>GetPins</code>, <code>GetControls</code>, <code>GetControlLayout</code>, <code>GetComponents</code>,
+              <code>GetWiring</code> — plus <code>RectifyProperties</code> whenever a property changes. There is
+              <b>no <code>Controls</code> table</b> at this point, so the <code>if Controls then … end</code> block is skipped.</td></tr>
+          <tr><td><b>Runtime</b><br>(Core or Emulator)</td>
+            <td>Q-SYS loads the file again, builds the controls from <code>GetControls</code> and runs
+              <code>if Controls then … end</code> once. From then on your <code>EventHandler</code> functions run whenever a
+              value changes.</td></tr>
+        </table>
+        <p>That is why <code>if Controls then … end</code> is the standard “am I at runtime?” test — QPlug Designer wraps
+          the Lua script tabs into it automatically when it is missing.</p>
+
+        <h2 id="qsys-anatomy-map">Which pane becomes which function</h2>
+        <table class="ref">
+          <tr><th>In QPlug Designer</th><th>In the exported plugin</th></tr>
+          <tr><td>Plugin Setup → Plugin Info</td><td><code>PluginInfo = { … }</code></td></tr>
+          <tr><td>Script Editor → <b>Preload Code</b> tab</td><td>top-level code directly after <code>PluginInfo</code></td></tr>
+          <tr><td>Plugin Setup → Pretty name / Block color</td><td><code>GetPrettyName(props)</code> / <code>GetColor(props)</code></td></tr>
+          <tr><td>Plugin Setup → Plugin Properties</td><td>body of <code>GetProperties()</code></td></tr>
+          <tr><td>Script Editor → <b>RectifyProperties()</b> tab</td><td>body of <code>RectifyProperties(props)</code></td></tr>
+          <tr><td>Pages pane</td><td><code>GetPages(props)</code></td></tr>
+          <tr><td>Plugin Setup → Pins</td><td><code>GetPins(props)</code></td></tr>
+          <tr><td>Properties → control fields</td><td><code>GetControls(props)</code></td></tr>
+          <tr><td>UI Editor elements</td><td><code>GetControlLayout(props)</code> → layout and graphics tables</td></tr>
+          <tr><td>Schematic</td><td><code>GetComponents(props)</code> + <code>GetWiring(props)</code></td></tr>
+          <tr><td>Script Editor → Lua script tabs</td><td>runtime block <code>if Controls then … end</code> at the end of the file</td></tr>
+        </table>
+<pre><code>-- skeleton of an exported plugin
+PluginInfo = { Name = &quot;My Plugin&quot;, Version = &quot;1.0&quot;, Id = &quot;2f1c9a6e-1e4f-4d38-9b1a-7a0f3b9c1d21&quot; }
+
+function GetColor(props)
+  return { 102, 102, 102 }
+end
+
+function GetProperties()
+  local props = {}
+  table.insert(props, { Name = &quot;Mode&quot;, Type = &quot;enum&quot;, Choices = { &quot;Auto&quot;, &quot;Manual&quot; }, Value = &quot;Auto&quot; })
+  return props
+end
+
+function GetControls(props)
+  local ctrls = {}
+  table.insert(ctrls, { Name = &quot;Level&quot;, ControlType = &quot;Knob&quot;, Count = 1 })
+  return ctrls
+end
+
+function GetControlLayout(props)
+  local layout, graphics = {}, {}
+  layout[&quot;Level&quot;] = { Style = &quot;Knob&quot;, Position = { 20, 20 }, Size = { 80, 80 } }
+  return layout, graphics
+end
+
+if Controls then
+  Controls.Level.EventHandler = function(ctl)
+    print(&quot;Level = &quot; .. tostring(ctl.Value))
+  end
+end</code></pre>
+
+        <h2 id="qsys-plugininfo">PluginInfo</h2>
+        <p><code>PluginInfo</code> is a plain Lua table at the top of the file. Q-SYS Designer reads it when it scans the
+          plugins folder.</p>
+        <table class="ref">
+          <tr><th>Field</th><th>Required</th><th>Meaning</th></tr>
+          <tr><td><b>Name</b></td><td>yes</td><td>Name in the Schematic Elements tree. A <code>~</code> in the name creates a
+            folder level: <code>Name = "Shure~MXA910"</code> shows up as <i>Shure ▸ MXA910</i>.</td></tr>
+          <tr><td><b>Version</b></td><td>yes</td><td>Version string, e.g. <code>"1.2.0"</code>.</td></tr>
+          <tr><td><b>Id</b></td><td>yes</td><td>Unique identifier — any string, a GUID is recommended. Q-SYS keys installed
+            plugins by this Id: two plugins with the same Id never show up together.</td></tr>
+          <tr><td><b>BuildVersion</b></td><td>no</td><td>Code iteration tracking (<code>"1.2.0.3"</code>).</td></tr>
+          <tr><td><b>Author</b></td><td>no</td><td>Author / contact.</td></tr>
+          <tr><td><b>Manufacturer</b></td><td>no</td><td>Manufacturer of the product the plugin integrates.</td></tr>
+          <tr><td><b>Model</b></td><td>no</td><td>Model name of the product the plugin integrates (e.g. <code>"MX30"</code>).</td></tr>
+          <tr><td><b>Type</b></td><td>no</td><td><b>Q-SYS Reflect reporting type</b> — see the note below.</td></tr>
+          <tr><td><b>Description</b></td><td>no</td><td>Short description.</td></tr>
+          <tr><td><b>IsManaged</b></td><td>no</td><td>Adds the plugin to the managed inventory of the design.</td></tr>
+          <tr><td><b>ExcludeLicense</b></td><td>no</td><td>Excludes the plugin from the license report.</td></tr>
+          <tr><td><b>ShowDebug</b></td><td>no</td><td>Opens the Q-SYS debug output for this plugin (see <i>Debug output</i>).</td></tr>
+        </table>
+<pre><code>PluginInfo = {
+  Name = &quot;Shure~MXA910&quot;,
+  Version = &quot;1.2.0&quot;,
+  BuildVersion = &quot;1.2.0.0&quot;,
+  Id = &quot;0b1e6e2a-6d3f-4c1e-9a55-1f0d9c3b2a10&quot;,
+  Author = &quot;QSC&quot;,
+  Manufacturer = &quot;Shure&quot;,
+  Model = &quot;MXA910&quot;,
+  Description = &quot;Ceiling array microphone control&quot;,
+  IsManaged = true,
+  ShowDebug = true,
+}</code></pre>
+        <div class="note"><b>Reflect reporting type.</b> Real plugins write the <code>Type</code> field as a guarded
+          expression so it does not fail on Q-SYS versions that have no Reflect:<br>
+          <code>Type = Reflect and Reflect.Types.AudioIO or 0,</code><br>
+          In QPlug Designer type <code>Reflect.Types.AudioIO</code> into <b>Reflect Type</b> — the export adds the
+          <code>Reflect and … or 0</code> part automatically.</div>
+
+        <h2 id="qsys-props">props — the property table</h2>
+        <p>Every reserved function receives <code>props</code>: a table with the plugin's properties and their
+          <b>current values</b>, keyed by property name. <code>props["Mode"].Value</code> is the value the user picked in
+          Q-SYS Designer's Properties panel.</p>
+        <table class="ref">
+          <tr><th>Property type</th><th>Value in Lua</th></tr>
+          <tr><td><code>string</code></td><td>text (<code>"Hello"</code>)</td></tr>
+          <tr><td><code>integer</code> / <code>double</code></td><td>number (<code>8</code>, <code>0.5</code>)</td></tr>
+          <tr><td><code>boolean</code></td><td><code>true</code> / <code>false</code></td></tr>
+          <tr><td><code>enum</code></td><td>the chosen choice text (<code>"Auto"</code>)</td></tr>
+        </table>
+        <ul>
+          <li>In <code>RectifyProperties</code> you can change <code>.Value</code>, set <code>.IsHidden = true</code> or
+            <code>.IsReadOnly = true</code> to keep the panel consistent.</li>
+          <li>Because every reserved function gets <code>props</code>, you can build a variable number of controls or pages:
+            <code>for i = 1, props["Channels"].Value do … end</code>.</li>
+          <li>Lua syntax detail: <code>props["Debug Print"].Value</code> — use the bracket form for names with spaces.</li>
+        </ul>
+<pre><code>function GetProperties()
+  local props = {}
+  table.insert(props, { Name = &quot;Channels&quot;, Type = &quot;integer&quot;, Min = 1, Max = 16, Value = 8 })
+  table.insert(props, { Name = &quot;Mode&quot;, Type = &quot;enum&quot;, Choices = { &quot;Auto&quot;, &quot;Manual&quot; }, Value = &quot;Auto&quot; })
+  table.insert(props, { Name = &quot;Debug Print&quot;, Type = &quot;boolean&quot;, Value = false })
+  return props
+end
+
+function RectifyProperties(props)
+  -- &quot;Debug Print&quot; is only useful in Manual mode
+  props[&quot;Debug Print&quot;].IsHidden = (props[&quot;Mode&quot;].Value == &quot;Auto&quot;)
+  if props[&quot;Channels&quot;].Value &gt; 16 then props[&quot;Channels&quot;].Value = 16 end
+  return props
+end
+
+function GetControlLayout(props)
+  local layout, graphics = {}, {}
+  for i = 1, props[&quot;Channels&quot;].Value do
+    layout[&quot;Level &quot; .. i] = { Style = &quot;Fader&quot;, Position = { 10, 10 + (i - 1) * 40 }, Size = { 200, 30 } }
+  end
+  return layout, graphics
+end</code></pre>
+
+        <h2 id="qsys-controls">Controls — control objects</h2>
+        <p>At runtime the global <code>Controls</code> table holds one object per control from <code>GetControls</code>:
+          <code>Controls.Level</code>, <code>Controls.Mute</code>, … An array control (<code>Count = 4</code>) is addressed
+          as a table: <code>Controls.LED[1]</code> … <code>Controls.LED[4]</code>.</p>
+        <table class="ref">
+          <tr><th>Member</th><th>Type</th><th>Meaning</th></tr>
+          <tr><td><code>.Value</code></td><td>number</td><td>Numeric value of the control. For a button <code>0</code> / <code>1</code>
+            (a boolean assigned to <code>.Value</code> is converted automatically).</td></tr>
+          <tr><td><code>.Boolean</code></td><td>boolean</td><td>On / off state — the natural field for buttons, LEDs and indicators.</td></tr>
+          <tr><td><code>.String</code></td><td>string</td><td>Text of a Text control (or the string form of a value, e.g. a list box entry).</td></tr>
+          <tr><td><code>.Position</code></td><td>number 0…1</td><td>Position of a knob / fader relative to its Min–Max range.</td></tr>
+          <tr><td><code>.Legend</code></td><td>string</td><td>Caption text of a button / fader.</td></tr>
+          <tr><td><code>.Color</code></td><td>string</td><td>Colour of an indicator / LED: <code>"#FF0000"</code>, <code>"#80FF0000"</code>
+            (alpha), a CSS colour name or <code>"!HHSSVV"</code> (HSV).</td></tr>
+          <tr><td><code>.Choices</code></td><td>table of strings</td><td>Entries of a combo box / list box control.</td></tr>
+          <tr><td><code>.IsDisabled</code> / <code>.IsInvisible</code></td><td>boolean</td><td>Disable or hide the control in the Q-SYS panel.</td></tr>
+          <tr><td><code>.IsReadOnly</code></td><td>boolean</td><td>Let the user look at the control but not change it.</td></tr>
+          <tr><td><code>.EventHandler</code></td><td>function</td><td>Called when the value changes: <code>function(ctl)</code> — <code>ctl</code> is the
+            control that changed.</td></tr>
+          <tr><td><code>:Trigger()</code></td><td>method</td><td>Fires the EventHandler as if the button was pressed — only for
+            <b>Trigger</b> and <b>State Trigger</b> buttons.</td></tr>
+        </table>
+        <div class="note"><b>Script writes do not trigger EventHandlers.</b> <code>Controls.LED.Boolean = true</code> inside a
+          handler does not call the <code>LED</code> handler — Q-SYS only raises the event for changes coming from outside the
+          script. For Trigger / State Trigger controls call <code>Controls.Btn:Trigger()</code> when you need the handler to run.</div>
+<pre><code>if Controls then
+  Controls.Level.EventHandler = function(ctl)
+    Controls.LevelFader.Value = ctl.Value               -- mirror knob -&gt; fader
+    Controls.Status.Boolean = ctl.Value &gt; -60           -- LED on above -60 dB
+    Controls.Status.Color = ctl.Value &gt; -60 and &quot;#00C000&quot; or &quot;#808080&quot;
+  end
+
+  Controls.Mute.EventHandler = function(ctl)
+    Controls.Mute.Legend = ctl.Boolean and &quot;Muted&quot; or &quot;Unmuted&quot;
+    Controls.LED.Boolean = ctl.Boolean
+  end
+
+  -- array control: one handler for all elements
+  for i = 1, 4 do
+    Controls.LED[i].EventHandler = function(c)
+      print(&quot;LED &quot; .. tostring(c.Index) .. &quot; = &quot; .. tostring(c.Boolean))
+    end
+  end
+end</code></pre>
+
+        <h2 id="qsys-timer">Timers</h2>
+        <p>Q-SYS plugs its own timer objects into Lua — do not use busy loops or <code>os</code> time functions for delays.</p>
+        <table class="ref">
+          <tr><th>Call</th><th>Meaning</th></tr>
+          <tr><td><code>t = Timer.New()</code></td><td>Creates a named timer. Keep it in a <b>global</b> variable (see <i>Scoping</i>).</td></tr>
+          <tr><td><code>t.EventHandler = function(timer)</code></td><td>Runs when the timer elapses — and then repeats until <code>:Stop()</code>.</td></tr>
+          <tr><td><code>t:Start(seconds)</code></td><td>Starts the timer; the period may be fractional (<code>0.5</code>).</td></tr>
+          <tr><td><code>t:Stop()</code></td><td>Stops it.</td></tr>
+          <tr><td><code>t:IsRunning()</code></td><td><code>true</code> while the timer runs.</td></tr>
+          <tr><td><code>Timer.CallAfter(fn, seconds)</code></td><td>One-shot: calls <code>fn</code> once after the delay — no timer object, no Stop needed.</td></tr>
+          <tr><td><code>Timer.Now()</code></td><td>Seconds since the epoch (useful for time differences; differs between Emulator and Core).</td></tr>
+        </table>
+<pre><code>-- blinking LED every second, started once at load
+blinkTimer = Timer.New()
+blinkTimer.EventHandler = function(t)
+  Controls.LED.Boolean = not Controls.LED.Boolean
+end
+
+if Controls then
+  blinkTimer:Start(1)
+
+  Controls.Blink.EventHandler = function(ctl)
+    if ctl.Boolean then blinkTimer:Start(0.5) else blinkTimer:Stop() end
+  end
+
+  -- one-shot delay
+  Timer.CallAfter(function()
+    print(&quot;plugin initialised&quot;)
+  end, 2)
+end</code></pre>
+        <div class="note"><b>Timer.New() before <code>if Controls then</code>?</b> Creating the timer at the top level of
+          a script tab also works: the variable is global and survives, and the timer is simply started later inside the
+          runtime block. Do <b>not</b> declare it <code>local</code> — a local timer is garbage collected and stops firing.</div>
+
+        <h2 id="qsys-components">Embedded components &amp; NamedControl</h2>
+        <p>Components placed in the <b>Schematic</b> become part of the plugin through <code>GetComponents</code> /
+          <code>GetWiring</code>. At runtime you reach them by name:</p>
+        <table class="ref">
+          <tr><th>Call</th><th>Meaning</th></tr>
+          <tr><td><code>comp = Component.New("MainGain")</code></td><td>Access to the embedded component with this <b>Name</b>.</td></tr>
+          <tr><td><code>comp["Gain"]</code> (or <code>comp.Gain</code>)</td><td>One of its controls — read <code>.Value</code>, write <code>.Value</code>, attach
+            <code>.EventHandler</code>, exactly like a plugin control.</td></tr>
+          <tr><td><code>Component.GetControls(comp)</code></td><td>Table of the component's controls.</td></tr>
+          <tr><td><code>Component.GetComponents()</code></td><td>All components of the design (they need <b>Code Name and Script Access</b> enabled).</td></tr>
+          <tr><td><code>NamedControl.SetValue("Name", v)</code></td><td>Writes a control of a named network control by name —
+            also <code>SetPosition</code>, <code>SetString</code>, <code>GetValue</code>, <code>GetPosition</code>, <code>GetString</code>,
+            <code>Trigger</code>.</td></tr>
+        </table>
+<pre><code>if Controls then
+  local main = Component.New(&quot;MainGain&quot;)
+  Controls.GainFader.EventHandler = function(ctl)
+    main.Gain.Value = ctl.Value            -- plugin fader drives the embedded gain
+  end
+  main.Gain.EventHandler = function(c)
+    Controls.GainValue.String = string.format(&quot;%.1f&quot;, c.Value)
+  end
+end</code></pre>
+
+        <h2 id="qsys-scoping">Scoping &amp; the sandbox</h2>
+        <p>Q-SYS runs every plugin (and every other scripting component) in its own <b>sandbox</b>: there is no shared global
+          space between components, and the standard Lua libraries are wrapped. From the Q-SYS help <i>Q-SYS Lua Scoping</i>:</p>
+        <ul>
+          <li><b>Globals are persistent</b> and never garbage collected.</li>
+          <li><b>Locals are ephemeral</b> and are collected when nothing references them.</li>
+          <li>Everything that must stay alive — timers, sockets, state tables, EventHandler functions — must be
+            <b>global</b> (or referenced from a global table). Never write <code>local t = Timer.New()</code>.</li>
+        </ul>
+<pre><code>-- GOOD: global timer, global socket, global state
+pollTimer   = Timer.New()
+deviceSocket = nil
+retryCount  = 0
+
+-- BAD: local timer -&gt; garbage collected, drops silent
+local myTimer = Timer.New()</code></pre>
+
+        <h2 id="qsys-extensions">Q-SYS extension libraries at a glance</h2>
+        <p>Q-SYS extends Lua 5.3 with its own libraries. Q-SYS functions start with an <b>uppercase</b> letter, native Lua
+          functions are lowercase (<code>Timer.New</code> vs <code>string.format</code>). The Script Editor's
+          <b>Snippets</b> (ribbon → Script Editor) contain ready-made templates for all of them.</p>
+        <table class="ref">
+          <tr><th>Library</th><th>Purpose / typical call</th></tr>
+          <tr><td><b>Timer</b></td><td>Timers and one-shot delays — see <a href="#qsys-timer" data-goto="qsys-timer">Timers</a>.</td></tr>
+          <tr><td><b>TcpSocket</b></td><td>TCP client: <code>tcp = TcpSocket.New()</code> → <code>tcp:Connect(ip, port)</code> → <code>tcp:Write("…")</code> →
+            <code>tcp.EventHandler = function(sock, evt, err)</code> with <code>TcpSocket.Events.Connected / Data / Closed / Timeout / Error</code>; read with
+            <code>tcp:ReadLine(TcpSocket.EOL.CrLf)</code>.</td></tr>
+          <tr><td><b>UdpSocket</b></td><td>UDP: <code>udp = UdpSocket.New()</code> → <code>udp:Open(5000)</code>, send with
+            <code>udp:Send("192.168.0.10", 5000, "data")</code>; incoming packets: <code>udp.EventHandler = function(socket, data)</code>.</td></tr>
+          <tr><td><b>WebSocket</b></td><td><code>ws = WebSocket.New()</code> → <code>ws:Connect("wss", "192.168.0.10", "/path", 443)</code>, send with
+            <code>ws:Write(text)</code>, receive via <code>ws.EventHandler</code>.</td></tr>
+          <tr><td><b>HttpClient</b></td><td><code>HttpClient.Download({ Url = "http://…", Method = "GET", Headers = {…}, Timeout = 5,
+            EventHandler = function(tbl, code, data, err, headers) … end })</code>; <code>HttpClient.Upload({…})</code> posts a body.</td></tr>
+          <tr><td><b>json</b> / <b>rapidjson</b></td><td><code>json.encode(table)</code> / <code>json.decode(text)</code>; for large payloads
+            <code>local json = require("rapidjson")</code> (also <code>require("LuaXML")</code>, <code>require("bit")</code>).</td></tr>
+          <tr><td><b>Log</b></td><td><code>Log.Message("text")</code>, <code>Log.Warning(…)</code>, <code>Log.Error(…)</code> — writes to the Q-SYS log, not only
+            to the plugin's debug output.</td></tr>
+          <tr><td><b>Crypto</b></td><td><code>Crypto.Base64Encode(s)</code>, <code>Base64Decode(s)</code>, <code>Digest("sha256", data)</code>,
+            <code>HMAC("sha256", key, data)</code>, <code>MD5Compute(data)</code>, <code>Encrypt(Crypto.Cipher.AES_128_CBC, key, iv, data)</code>.</td></tr>
+          <tr><td><b>SerialPorts</b></td><td><code>SerialPorts[1]:Open(9600)</code> → <code>SerialPorts[1]:Write("…")</code>;
+            incoming data: <code>SerialPorts[1].EventHandler = function(port, event)</code>.</td></tr>
+          <tr><td><b>System</b> / <b>Design</b></td><td><code>System.Version</code> (string), <code>System.IsEmulating</code> (boolean — is the design running in the Emulator?),
+            <code>Design.GetStatus()</code> — design name/state.</td></tr>
+          <tr><td><b>Snapshot</b></td><td><code>Snapshot.Save(…)</code>, <code>Snapshot.Load(…)</code>, <code>Snapshot.GetNames()</code> — store values in the design.</td></tr>
+          <tr><td><b>Notifications</b></td><td><code>Notifications.Publish{…}</code> / <code>Notifications.Subscribe(…)</code> / <code>Unsubscribe</code>.</td></tr>
+          <tr><td><b>More</b></td><td><code>Ssh</code>, <code>Ping</code>, <code>TcpSocketServer</code>, <code>Email.Send</code>, <code>QRCode.GenerateSVG</code>,
+            <code>Mixer.New</code>, <code>ChannelGroup.Index</code>, <code>SNMPTrap.New</code>, <code>DanteBrowser.New</code>,
+            <code>Uci.SetLayerVisibility</code>, <code>dir.get</code> — templates in the Snippets panel.</td></tr>
+        </table>
+<pre><code>-- TCP client example (global objects – see Scoping)
+sock = TcpSocket.New()
+sock.EventHandler = function(s, evt)
+  if evt == TcpSocket.Events.Connected then
+    s:Write(&quot;STATUS?\r&quot;)
+  elseif evt == TcpSocket.Events.Data then
+    local line = s:ReadLine(TcpSocket.EOL.CrLf)
+    if line then Controls.Status.String = line end
+  elseif evt == TcpSocket.Events.Error or evt == TcpSocket.Events.Timeout then
+    Log.Error(&quot;device connection failed&quot;)
+  end
+end
+
+if Controls then
+  sock:Connect(&quot;192.168.0.50&quot;, 5000)
+
+  Controls.Poll.EventHandler = function(ctl)
+    if ctl.Boolean then sock:Write(&quot;STATUS?\r&quot;) end
+  end
+end</code></pre>
+
+        <h2 id="qsys-debug">Debug output</h2>
+        <ul>
+          <li><code>print(...)</code> writes to the <b>Debug Output</b> of the plugin — enable <b>ShowDebug</b> in Plugin Info
+            (Q-SYS Designer → <i>Tools ▸ Debug Output</i> / the plugin's debug window).</li>
+          <li><code>Log.Message(text)</code>, <code>Log.Warning(text)</code>, <code>Log.Error(text)</code> write to the Q-SYS
+            system log (<i>Tools ▸ Logging</i>), independent of <code>ShowDebug</code> — the right place for real errors.</li>
+          <li>A string concatenation needs strings on both sides: <code>print("Level = " .. tostring(ctl.Value))</code>.</li>
+          <li>Printing happens at design time too if the code is outside <code>if Controls then</code> — keep prints in the
+            runtime block.</li>
+        </ul>
+        <div class="note"><b>Common runtime errors</b>
+          <ul>
+            <li><i>attempt to index a nil value (global 'Controls')</i> — runtime code ran at design time. Put it into
+              <code>if Controls then … end</code> (QPlug Designer does this for the script tabs automatically).</li>
+            <li><i>attempt to call a nil value (global 'Helper')</i> — a helper function / table is missing. Put shared code
+              into the <b>Preload Code</b> tab (see <a href="#preload" data-goto="preload">Preload Code tab</a>).</li>
+            <li><i>attempt to index a nil value (field 'X')</i> — the control <code>X</code> does not exist at runtime: check
+              the Name in <code>GetControls</code> / the Properties pane.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- ============================== PROCESS EDITOR ============================== -->
+      <section id="process-editor" data-title="Schematic">
+        <h1>Schematic</h1>
+        <p>The Schematic embeds <b>native Q-SYS audio components</b> into the plugin (<code>GetComponents</code>) and
+          wires them to each other and to the plugin pins (<code>GetWiring</code>) — for example a mixer, an EQ or a delay
+          inside your plugin.</p>
+        <figure>
+          <img src="img/process-editor.png" alt="Schematic">
+          <figcaption>Schematic: component sidebar (left), Gain node wired between the plugin input and output pins, and the Controls nodes.</figcaption>
+        </figure>
+
+        <h2>Adding components</h2>
+        <ul>
+          <li>The <b>sidebar</b> lists all embeddable Q-SYS components (Audio / Control / Monitor) with a search box.</li>
+          <li><b>Click</b> a component to add it, or <b>drag it onto the canvas</b> to place it at the cursor.</li>
+          <li>Each component node shows its audio pins (green/blue dots) and its <b>control pins</b> (coloured by type:
+            value, integer, bool, string, trigger).</li>
+        </ul>
+
+        <h2>Nodes that are always there</h2>
+        <table class="ref">
+          <tr><th>Node</th><th>Meaning</th></tr>
+          <tr><td><b>Plugin In / Plugin Out</b></td><td>One locked node per pin from <b>Plugin Setup → Pins</b> (audio and serial).</td></tr>
+          <tr><td><b>Controls-IN / Controls-OUT</b></td><td>Locked nodes with all controls of the UI Editor — connect them to control pins of components.</td></tr>
+        </table>
+        <p>Locked nodes cannot be deleted or moved by accident; they follow the pins and controls automatically.</p>
+
+        <h2>Wiring</h2>
+        <ul>
+          <li>Drag from an <b>output</b> socket to an <b>input</b> socket to connect two nodes. Wires are coloured by pin type.</li>
+          <li>Audio connections are exported to <code>GetWiring</code>. Control and serial connections stay in the graph
+            (Q-SYS can only wire audio pins via <code>GetWiring</code>).</li>
+          <li>To remove a wire, drag from the connected <b>input</b> socket and drop it on empty space.</li>
+          <li>Select a node and press <b>Delete</b> to remove it (locked nodes stay).</li>
+          <li><b>Zoom controls</b> at the top right: zoom in, zoom out, center view (fit the graph).</li>
+        </ul>
+
+        <h2>Node properties</h2>
+        <p>Select a node to edit its properties in <b>Properties</b> — see
+          <a href="#node-properties" data-goto="control-properties">Process node properties</a>.</p>
+      </section>
+
+      <!-- ============================== MENUS ============================== -->
+      <section id="menus" data-title="Menu Reference">
+        <h1>Menu Reference</h1>
+        <p>The ribbon at the top has the tabs <b>Start</b>, <b>Pages</b>, <b>UI Editor</b>, <b>Script Editor</b> and
+          <b>Schematic</b>, the <b>home</b> button (Start Screen) and the <b>^</b> button that collapses the ribbon to its
+          tab bar. The ribbon follows your work: click into a pane (or its tab) and the matching tab opens automatically.</p>
+        <p>The cards of a tab keep their width — when the window is narrower than the content, the ribbon scrolls
+          horizontally with the <b>mouse wheel</b>. The main commands (<b>New Project</b>, <b>Export Plugin</b>,
+          <b>Add Page</b>, <b>New Script</b>) are large tiles with an icon.</p>
+
+        <h2 id="menu-file">Start</h2>
+        <figure>
+          <img src="img/menu-file.png" alt="Start tab">
+          <figcaption>Start tab: New, Project, Q-SYS, Workspaces, My Workspaces and Info.</figcaption>
+        </figure>
+        <ul>
+          <li><b>New</b> — New Project (large tile).</li>
+          <li><b>Project</b> — Open…, Save, Save as… (project files <code>.qproj</code>).</li>
+          <li><b>Q-SYS</b> — Export Plugin (<code>.qplug</code>, large tile) and Encrypted (.qplugx2).</li>
+          <li><b>Workspaces</b> — Save Workspace… (stores the current pane arrangement) and Reset Window Layout (restores the default).</li>
+          <li><b>My Workspaces</b> — the saved workspaces: click a name to apply it, <b>✕</b> deletes it.</li>
+          <li><b>Info</b> — Documentation (F1) and Licenses.</li>
+        </ul>
+
+        <h2 id="menu-pages">Pages</h2>
+        <figure>
+          <img src="img/menu-pages.png" alt="Pages tab">
+          <figcaption>Pages tab.</figcaption>
+        </figure>
+        <ul>
+          <li><b>Add Page</b> (large tile), <b>Duplicate Page</b>, <b>Remove Page</b>.</li>
+        </ul>
+
+        <h2 id="menu-ui">UI Editor</h2>
+        <figure>
+          <img src="img/menu-ui.png" alt="UI Editor tab">
+          <figcaption>UI Editor tab: controls, graphics, alignment and view.</figcaption>
+        </figure>
+        <ul>
+          <li><b>Controls</b> — Button, Text, Indicator, Knob, Fader.</li>
+          <li><b>Graphics</b> — Group Box, Label, Text, Header, Rectangle, Image…, SVG….</li>
+          <li><b>Clipboard</b> — Duplicate (<kbd>Ctrl</kbd>+<kbd>D</kbd>), Copy (<kbd>Ctrl</kbd>+<kbd>C</kbd>),
+            Cut (<kbd>Ctrl</kbd>+<kbd>X</kbd>), Paste (<kbd>Ctrl</kbd>+<kbd>V</kbd>).</li>
+          <li><b>Alignment</b> — the ten alignment commands (same as the toolbar in the canvas).</li>
+          <li><b>View</b> — Center View (<kbd>Ctrl</kbd>+<kbd>0</kbd>).</li>
+        </ul>
+
+        <h2 id="menu-script">Script Editor</h2>
+        <figure>
+          <img src="img/menu-script.png" alt="Script Editor tab">
+          <figcaption>Script Editor tab: code snippets (control flow, functions, Q-SYS) and New Script.</figcaption>
+        </figure>
+        <ul>
+          <li><b>Script</b> — New Script (large tile, adds a Lua tab).</li>
+          <li><b>Lua</b> — control flow, functions, table, return, print().</li>
+          <li><b>Lua: Tables &amp; Strings</b> — table.insert, table.concat, string.format, pcall, require("json"/"rapidjson").</li>
+          <li><b>Controls</b> — EventHandler, control aspects (.Value … .RampTime), :Trigger(), [i].Value.</li>
+          <li><b>Properties &amp; Components</b> — props[…].Value/IsHidden, Component.New/GetControls/GetComponents, NamedControl.</li>
+          <li><b>Timer</b> — Timer.New(), EventHandler, Start, Stop, IsRunning, CallAfter, Now.</li>
+          <li><b>Network</b> — TcpSocket, UdpSocket, WebSocket.</li>
+          <li><b>HTTP &amp; System</b> — HttpClient, Ssh, Ping, TcpSocketServer, SerialPorts, Log, System, Design, dir.</li>
+          <li><b>Data &amp; Crypto</b> — JSON, Crypto (Base64, Digest, HMAC, MD5, Encrypt), Snapshot, Notifications.Subscribe.</li>
+          <li><b>More Q-SYS Libraries</b> — Notifications, Email, QRCode, Mixer, ChannelGroup, SNMPTrap, Dante, Uci, LuaXML, bitstring.</li>
+          <li>A click inserts the snippet at the caret of the active script tab.</li>
+        </ul>
+
+        <h2 id="menu-schematic">Schematic</h2>
+        <figure>
+          <img src="img/menu-schematic.png" alt="Schematic tab">
+          <figcaption>Schematic tab.</figcaption>
+        </figure>
+        <ul>
+          <li><b>Components</b> — <b>Find Component…</b> puts the cursor into the component search of the sidebar;
+            <b>Delete Selected</b> removes the selected (unlocked) nodes.</li>
+          <li><b>View</b> — <b>Zoom In</b>, <b>Zoom Out</b>, <b>Center View</b>.</li>
+        </ul>
+      </section>
+
+      <!-- ============================== EXPORT ============================== -->
+      <section id="export" data-title="Export &amp; Q-SYS">
+        <h1>Export &amp; Q-SYS</h1>
+
+        <h2>Exporting a plugin</h2>
+        <ul>
+          <li><b>Export .qplug</b> — plain Lua file, works in every Q-SYS Designer version.</li>
+          <li><b>Export .qplugx2</b> — encrypted with the official QSC Plugin Encryption Tool (bundled in <code>MODULES/TOOLS/</code>).
+            Mode V2 (<i>CoreAndEmulate</i>) needs Q-SYS Designer 9.10 or later.</li>
+        </ul>
+        <p>The exported file contains, in this order: <code>PluginInfo</code>, the <code>Preload Code</code> code (if written),
+          <code>GetPrettyName</code>, <code>GetColor</code>,
+          <code>GetProperties</code>, <code>RectifyProperties</code> (only if written), <code>GetControls</code>,
+          <code>GetPages</code>, <code>GetControlLayout</code>, <code>GetPins</code>, <code>GetComponents</code>,
+          <code>GetWiring</code> and the runtime block (<code>if Controls then … end</code>).</p>
+
+        <h2>Testing in Q-SYS Designer</h2>
+        <ol>
+          <li>Copy the exported <code>.qplug</code> (or <code>.qplugx2</code>) to
+            <code>Documents\QSC\Q-SYS Designer\Plugins</code>.</li>
+          <li>Start Q-SYS Designer (or restart it — plugins are only scanned at startup).</li>
+          <li>The plugin appears under <b>Schematic Elements → Plugins</b>. Drag it into the schematic and press <b>F5</b> to compile.</li>
+          <li>Double-click the plugin block to open its control panel; the properties are in the Properties panel.</li>
+        </ol>
+
+        <div class="note"><b>Important:</b> every plugin needs a unique <b>Id</b> (GUID). If two plugins share the same Id,
+          only one of them is listed in Q-SYS Designer. QPlug Designer generates a GUID automatically.</div>
+
+        <h2>Things to check before exporting</h2>
+        <ul>
+          <li>Every control has a layout entry (position and size) and a unique name.</li>
+          <li>Integer/Double properties have Min and Max; Enum properties have Choices.</li>
+          <li>Array controls with <i>Count source = plugin property</i> reference an existing integer property.</li>
+          <li>Scripts compile without syntax errors — the Script Editor shows a red line and a ✕ marker for a syntax
+            error while you type (see <a href="#syntax-check" data-goto="syntax-check">Real-time syntax check</a>).</li>
+          <li>Every reserved function that references helpers finds them in the <b>Preload Code</b> tab (otherwise Q-SYS
+            reports <i>attempt to call a nil value</i>).</li>
+        </ul>
+      </section>
+
+      <!-- ============================== SHORTCUTS ============================== -->
+      <section id="shortcuts" data-title="Keyboard Shortcuts">
+        <h1>Keyboard Shortcuts</h1>
+        <table class="ref keys">
+          <tr><th>Shortcut</th><th>Action</th></tr>
+          <tr><td><kbd>F1</kbd></td><td>Open / close this documentation</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>N</kbd></td><td>New project</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>O</kbd></td><td>Open project</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>Save project</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd></td><td>Save project as…</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>E</kbd></td><td>Export plugin (.qplug)</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd></td><td>Export encrypted plugin (.qplugx2)</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd></td><td>Undo / Redo</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>0</kbd></td><td>Center view (UI Editor)</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>Space</kbd></td><td>Autocomplete in the Script Editor</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>F</kbd></td><td>Find in the Script Editor (find box at the top right of the code pane)</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>H</kbd></td><td>Find &amp; Replace in the Script Editor (replace row expanded)</td></tr>
+          <tr><td><kbd>Enter</kbd> / <kbd>Shift</kbd>+<kbd>Enter</kbd> (find box) · <kbd>F3</kbd> / <kbd>Shift</kbd>+<kbd>F3</kbd></td><td>Next / previous match</td></tr>
+          <tr><td><kbd>Alt</kbd>+<kbd>C</kbd> / <kbd>Alt</kbd>+<kbd>W</kbd> / <kbd>Alt</kbd>+<kbd>R</kbd></td><td>Find box: toggle Match Case / Whole Word / Regular Expression</td></tr>
+          <tr><td><kbd>Esc</kbd></td><td>Close the find box</td></tr>
+          <tr><td><kbd>Delete</kbd> / <kbd>Backspace</kbd></td><td>Delete selected elements (UI Editor, Layers, Pages) or nodes (Schematic)</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>D</kbd></td><td>Duplicate the selected elements (UI Editor)</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>C</kbd> / <kbd>Ctrl</kbd>+<kbd>X</kbd> / <kbd>Ctrl</kbd>+<kbd>V</kbd></td><td>Copy / Cut / Paste elements (UI Editor; each paste is offset by 10 px)</td></tr>
+          <tr><td>Arrow keys</td><td>Nudge the selection by 1 px</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+click / <kbd>Shift</kbd>+click</td><td>Add / remove elements from the selection</td></tr>
+          <tr><td><kbd>Shift</kbd>+drag</td><td>Pan the UI Editor</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+wheel</td><td>Zoom the UI Editor</td></tr>
+          <tr><td>Double-click</td><td>Rename control / edit text / rename page or script tab</td></tr>
+        </table>
+        <p>Shortcuts only work while the QPlug Designer window is focused. Inside a text field or the Script Editor,
+          <kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd> undo the typed text; everywhere else they undo /
+          redo the project (up to 50 steps).</p>
+      </section>
+
+      <!-- ============================== AUTOMATION ============================== -->
+      <section id="automation" data-title="Automation (MCP)">
+        <h1>Automation (MCP)</h1>
+        <p>QPlug Designer can be driven by AI agents (Hermes Agent, Claude Code, Claude Desktop, Codex CLI, …) through a
+          local <b>MCP</b> (Model Context Protocol) interface. While the app is running it opens a small HTTP endpoint on
+          <code>127.0.0.1</code>; the stdio bridge <code>MODULES\mcp\qplug-mcp.js</code> exposes that endpoint as MCP tools.</p>
+<pre><code>AI agent ──stdio (MCP)──▶ qplug-mcp.js ──HTTP 127.0.0.1 + token──▶ QPlug Designer (Electron main)
+                                                                   └─ project store (same as the UI)</code></pre>        <ul>
+          <li>Every tool call changes the real project store — Undo (<kbd>Ctrl</kbd>+<kbd>Z</kbd>), the dirty flag and all
+            panes update live.</li>
+          <li>The port is <b>random on every start</b> and the token is regenerated on every start. Both are written to
+            <code>%APPDATA%\qplug-designer\mcp.json</code>; the file is removed when the app quits.</li>
+          <li>The endpoint exists <b>only while QPlug Designer is running</b> — the Start Screen or any project window is
+            enough.</li>
+          <li>It is bound to <code>127.0.0.1</code> — no other machine can reach it — and every request needs the token.</li>
+        </ul>
+
+        <h2 id="mcp-steps">Connecting in four steps</h2>
+        <ol>
+          <li><b>Start QPlug Designer</b> and leave it running.</li>
+          <li><b>Check the endpoint file</b> <code>%APPDATA%\qplug-designer\mcp.json</code> (Win+R →
+            <code>%APPDATA%\qplug-designer</code>). It looks like this:
+            <pre><code>{ &quot;app&quot;: &quot;QPlug Designer&quot;, &quot;port&quot;: 51234, &quot;token&quot;: &quot;3f9c1a7e2b4d…&quot;, &quot;pid&quot;: 12345 }</code></pre>
+            <p>No file → the app is not running (or has just quit).</p></li>
+          <li><b>Register the bridge in your agent</b> — pick the one you use. Use the path where you cloned the repository
+            (put it in quotes if it contains spaces).
+            <p><b>Hermes Agent</b> — <code>config.yaml</code> (or install it with the connections tool):</p>
+            <pre><code>mcp_servers:
+  qplug-designer:
+    command: node
+    args:
+      - &quot;C:\\Users\\&lt;you&gt;\\qplug-designer\\MODULES\\mcp\\qplug-mcp.js&quot;</code></pre>
+            <p><b>Claude Code</b> — one command in a terminal:</p>
+            <pre><code>claude mcp add qplug-designer -- node &quot;C:\Users\&lt;you&gt;\qplug-designer\MODULES\mcp\qplug-mcp.js&quot;</code></pre>
+            <p><b>Claude Desktop</b> — <code>%APPDATA%\Claude\claude_desktop_config.json</code> (JSON: double the backslashes):</p>
+            <pre><code>{
+  &quot;mcpServers&quot;: {
+    &quot;qplug-designer&quot;: {
+      &quot;command&quot;: &quot;node&quot;,
+      &quot;args&quot;: [&quot;C:\\Users\\&lt;you&gt;\\qplug-designer\\MODULES\\mcp\\qplug-mcp.js&quot;]
+    }
+  }
+}</code></pre>
+            <p><b>OpenAI Codex CLI</b> — <code>~/.codex/config.toml</code>:</p>
+            <pre><code>[mcp_servers.qplug-designer]
+command = &quot;node&quot;
+args = [&quot;C:\\Users\\&lt;you&gt;\\qplug-designer\\MODULES\\mcp\\qplug-mcp.js&quot;]</code></pre>
+            <p>After changing the configuration, <b>restart the agent</b> (Claude Desktop: quit and open it again). <code>node</code>
+              must be installed and on the PATH — the bridge is a plain Node script without dependencies.</p></li>
+          <li><b>Test:</b> ask the agent to call <code>qplug_guide</code> (works even without the app), then
+            <code>qplug_get_state</code> (needs the running app).</li>
+        </ol>
+
+        <h2 id="mcp-test">Test without an agent</h2>
+        <p>Send an MCP handshake through the bridge and watch the JSON it prints (PowerShell, in the application folder):</p>
+<pre><code>cd &quot;C:\Users\&lt;you&gt;\qplug-designer&quot;
+&#x27;{&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:1,&quot;method&quot;:&quot;initialize&quot;,&quot;params&quot;:{&quot;protocolVersion&quot;:&quot;2024-11-05&quot;,&quot;capabilities&quot;:{},&quot;clientInfo&quot;:{&quot;name&quot;:&quot;test&quot;,&quot;version&quot;:&quot;1&quot;}}}&#x27; | node MODULES\mcp\qplug-mcp.js</code></pre>        <p>Replace <code>initialize</code> with <code>tools/list</code> to see every tool, or send
+          <code>{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"qplug_guide","arguments":{}}}</code> to read the
+          authoring guide.</p>
+
+        <h2 id="mcp-direct">Direct HTTP (without MCP)</h2>
+        <p>Every tool maps 1:1 to an RPC method of the endpoint: <code>POST http://127.0.0.1:&lt;port&gt;/rpc</code> with the
+          header <code>x-qplug-token</code> and a JSON body <code>{"method": "...", "params": {...}}</code>. The answer is
+          <code>{"ok": true, "result": …}</code> or <code>{"ok": false, "error": "…"}</code>; HTTP 401 means wrong token,
+          404 means wrong path.</p>
+<pre><code>curl -s -X POST http://127.0.0.1:51234/rpc ^
+  -H &quot;content-type: application/json&quot; ^
+  -H &quot;x-qplug-token: 3f9c1a7e2b4d…&quot; ^
+  -d &quot;{\&quot;method\&quot;:\&quot;ping\&quot;}&quot;
+→ {&quot;ok&quot;:true,&quot;result&quot;:{&quot;app&quot;:&quot;QPlug Designer&quot;,&quot;port&quot;:51234,&quot;project&quot;:{&quot;name&quot;:&quot;My Plugin&quot;,&quot;dirty&quot;:false}}}</code></pre>        <p>PowerShell — read port and token straight from <code>mcp.json</code>:</p>
+<pre><code>$info = Get-Content &quot;$env:APPDATA\qplug-designer\mcp.json&quot; | ConvertFrom-Json
+Invoke-RestMethod -Method Post -Uri &quot;http://127.0.0.1:$($info.port)/rpc&quot; `
+  -Headers @{ &quot;x-qplug-token&quot; = $info.token } -ContentType &quot;application/json&quot; `
+  -Body &#x27;{&quot;method&quot;:&quot;get_state&quot;}&#x27;</code></pre>        <table class="ref">
+          <tr><th>RPC method</th><th>params</th><th>MCP tool</th></tr>
+          <tr><td><code>ping</code></td><td>—</td><td>— (app name, port, project name, dirty flag)</td></tr>
+          <tr><td><code>get_state</code></td><td>—</td><td><code>qplug_get_state</code></td></tr>
+          <tr><td><code>apply</code></td><td><code>{ ops: [ … ] }</code></td><td><code>qplug_apply</code></td></tr>
+          <tr><td><code>catalog</code></td><td><code>{} · { search: "mix" } · { type: "mixer" }</code></td><td><code>qplug_catalog</code></td></tr>
+          <tr><td><code>validate</code></td><td>—</td><td><code>qplug_validate</code></td></tr>
+          <tr><td><code>export</code></td><td><code>{ path, encrypted, mode }</code></td><td><code>qplug_export</code></td></tr>
+          <tr><td><code>screenshot</code></td><td><code>{ full }</code></td><td><code>qplug_screenshot</code></td></tr>
+          <tr><td><code>open</code></td><td><code>{ path }</code></td><td><code>qplug_open</code></td></tr>
+          <tr><td><code>save</code></td><td><code>{ path }</code> (optional)</td><td><code>qplug_save</code></td></tr>
+        </table>
+
+        <h2>Tools</h2>
+        <table class="ref">
+          <tr><th>Tool</th><th>Purpose</th></tr>
+          <tr><td><code>qplug_guide</code></td><td>Authoring guide (workflow, control types, layout keys, pitfalls). Static — also
+            available as MCP resource <code>qplug://guide</code></td></tr>
+          <tr><td><code>qplug_get_state</code></td><td>Read the whole project: info, properties, controls + layout, graphics, pins,
+            pages, components/wiring, process graph, scripts, preload and rectify code</td></tr>
+          <tr><td><code>qplug_apply</code></td><td>Batch of operations: <code>set_info</code>, <code>set_plugin</code>,
+            <code>add/update/remove_property</code>, <code>-control</code>, <code>-graphic</code>, <code>-pin</code>,
+            <code>add/rename/remove/set_active_page</code>, <code>add/set/remove_script</code>, <code>add_component</code>,
+            <code>remove_component</code>, <code>connect</code>, <code>set_process</code>. A failing operation does not stop
+            the rest: the result lists <code>{ index, op, ok, result | error }</code> per op</td></tr>
+          <tr><td><code>qplug_catalog</code></td><td>List the 83 embeddable Q-SYS components — or, with a <code>type</code>, their
+            properties and control pins</td></tr>
+          <tr><td><code>qplug_validate</code></td><td>Lua syntax check (luaparse) + structural checks (control without layout,
+            missing Name/Id, …)</td></tr>
+          <tr><td><code>qplug_export</code></td><td>Write <code>.qplug</code> — or an encrypted <code>.qplugx2</code> with
+            <code>encrypted:true</code> (<code>mode: CoreAndEmulate</code> = V2, <code>CoreAndEmulateV3</code> = V3)</td></tr>
+          <tr><td><code>qplug_screenshot</code></td><td>PNG of the UI Editor pane (or the whole window with <code>full:true</code>)</td></tr>
+          <tr><td><code>qplug_open</code> / <code>qplug_save</code></td><td>Open / save a <code>.qproj</code> project file</td></tr>
+        </table>
+
+        <h2 id="mcp-issues">If it does not work</h2>
+        <table class="ref">
+          <tr><th>Message</th><th>Cause / solution</th></tr>
+          <tr><td><i>QPlug Designer is not running (no mcp.json found)</i></td><td>The app is closed. Start it and try again — the
+            bridge reads <code>mcp.json</code> on every call.</td></tr>
+          <tr><td><i>connection refused</i></td><td>The app was closed after the last call (or the endpoint could not start —
+            look at the app's console). Start the app again.</td></tr>
+          <tr><td><i>unauthorized</i> (HTTP 401)</td><td>Wrong token — it changes with every app start. The bridge always reads
+            the current one from <code>mcp.json</code>; a direct HTTP client has to do the same.</td></tr>
+          <tr><td>The agent does not list the <code>qplug_*</code> tools</td><td>Check the path to <code>qplug-mcp.js</code> in the
+            agent's configuration (quote it — it contains a space), check that <code>node</code> is on the PATH, then restart
+            the agent.</td></tr>
+          <tr><td><code>qplug_get_state</code> fails although <code>qplug_guide</code> works</td><td><code>qplug_guide</code> is
+            static; the other tools need the running app. Start QPlug Designer.</td></tr>
+        </table>
+        <p>See also <code>MODULES\mcp\README.md</code> in the application folder.</p>
+      </section>
+
+      <!-- ============================== TROUBLESHOOTING ============================== -->
+      <section id="troubleshooting" data-title="Troubleshooting">
+        <h1>Troubleshooting</h1>
+        <p>Typical problems and their cause:</p>
+        <table class="ref">
+          <tr><th>Problem</th><th>Cause / solution</th></tr>
+          <tr><td>The plugin does not appear in Q-SYS Designer</td><td>The file must be in
+            <code>Documents\QSC\Q-SYS Designer\Plugins</code>; Q-SYS Designer reads that folder only at startup → restart
+            it. Check that the plugin <b>Id</b> is unique — two plugins with the same Id never show up together.</td></tr>
+          <tr><td>Q-SYS reports <i>attempt to call a nil value (global 'X')</i> or <i>attempt to index a nil value</i></td>
+            <td>A reserved function (<code>RectifyProperties</code>, <code>GetControls</code>, <code>GetControlLayout</code>,
+            …) uses a helper function, constant or colour table that is missing. Put that top-level code into the
+            <b>Preload Code</b> tab (see <a href="#preload" data-goto="preload">Preload Code tab</a>).</td></tr>
+          <tr><td>A control is missing in the Q-SYS panel</td><td>The control has no layout entry (position and size) or its
+            <b>Style</b> is <i>None</i>. Place it in the UI Editor and check Properties → Style.</td></tr>
+          <tr><td>The plugin panel is bigger than designed</td><td>An element lies outside the panel rectangle — the panel
+            grows to include it. Move the element inside or increase <b>Panel Width / Height</b> in Plugin Info.</td></tr>
+          <tr><td>An indicator looks like a text field</td><td>Its layout has no <b>Style</b>. Set Display style to <i>Led</i>
+            or <i>Indicator</i> in Properties.</td></tr>
+          <tr><td>Encrypted export (<code>.qplugx2</code>) is rejected by Q-SYS</td><td>Mode V2 (<i>CoreAndEmulate</i>)
+            requires Q-SYS Designer 9.10 or later. For older versions export a plain <code>.qplug</code>.</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> in the Script Editor undoes typing, not the project</td><td>That is
+            intended: inside a text field the editor's own text undo is active. Click into another pane (e.g. the UI Editor)
+            to undo project changes.</td></tr>
+          <tr><td>The runtime script does not seem to do anything</td><td>Runtime code must run inside the
+            <code>if Controls then … end</code> block — QPlug Designer adds it automatically when it is missing. Use
+            <code>print(...)</code> / <code>Log.Message(...)</code> to see values in the Q-SYS debug output.</td></tr>
+          <tr><td>An AI agent cannot connect via MCP</td><td>QPlug Designer must be running (it opens the local endpoint;
+            port and token are in <code>mcp.json</code>). See <a href="#automation" data-goto="automation">Automation (MCP)</a>.</td></tr>
+        </table>
+
+        <h2 id="where-settings">Where settings are stored</h2>
+        <p>All application settings live in <code>%APPDATA%\qplug-designer\</code>:</p>
+        <table class="ref">
+          <tr><th>File</th><th>Content</th></tr>
+          <tr><td><code>windowBounds.json</code></td><td>Window size, position and maximised state</td></tr>
+          <tr><td><code>workspaces.json</code></td><td>Custom pane arrangements (Start → My Workspaces)</td></tr>
+          <tr><td><code>recentProjects.json</code></td><td>Recent-projects list of the Start Screen</td></tr>
+          <tr><td><code>startScreen.json</code></td><td>“Show at startup” switch</td></tr>
+          <tr><td><code>mcp.json</code></td><td>Port and token of the local automation endpoint (written while the app runs)</td></tr>
+        </table>
+        <p>The project data itself (info, properties, controls, layout, graphics, scripts, schematic, pane layout) is stored
+          in the <code>.qproj</code> file — a plain JSON file you can back up or put under version control.</p>
+      </section>
+
+    </main>
+  </div>
+
+  <div id="lightbox" hidden><img id="lightboxImg" src="" alt=""></div>
+
+  <script src="docs.js"></script>
+  <script src="../../_NodeJs/noSpellcheck.js"></script>
+</body>
+</html>

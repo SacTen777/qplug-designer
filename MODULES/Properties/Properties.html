@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="../_NodeJs/scrollbar.css">
+  <link rel="stylesheet" href="../_NodeJs/base.css">
+  <link rel="stylesheet" href="../_NodeJs/controls.css">
+  <link rel="stylesheet" href="createProperties.css">
+</head>
+<body>
+  <div class="section">
+    <div class="section-title">Plugin Info</div>
+    <div class="grid2">
+      <label>Name<input id="i-Name" type="text"></label>
+      <label>Version<input id="i-Version" type="text"></label>
+      <label>Build Version<input id="i-BuildVersion" type="text"></label>
+      <label>Id<div class="idrow"><input id="i-Id" type="text"><button id="btnNewGuid" title="New GUID">&#x21bb;</button></div></label>
+      <label>Author<input id="i-Author" type="text"></label>
+      <label>Manufacturer<input id="i-Manufacturer" type="text"></label>
+      <label>Model<input id="i-Model" type="text" title="PluginInfo.Model — model name of the product the plugin integrates (optional)"></label>
+      <label>Reflect Type<input id="i-Type" type="text" list="reflectTypes" placeholder="(optional)" title="PluginInfo.Type — Q-SYS Reflect reporting type, e.g. Reflect.Types.AudioIO&#10;Exported as: Type = Reflect and Reflect.Types.AudioIO or 0"></label>
+      <datalist id="reflectTypes">
+        <option value="Reflect.Types.AudioIO"></option>
+      </datalist>
+      <label class="wide">Description<input id="i-Description" type="text"></label>
+      <label>Pretty name (schematic)<input id="i-PrettyName" type="text" placeholder="default: Name"></label>
+      <label>Block color<div class="colorrow"><button id="i-Color" class="swatch" title="Plugin block color in the schematic (GetColor)"></button><button id="i-ColorClear" class="mini" title="Reset">&times;</button></div></label>
+      <label>Panel Width (px)<input id="i-PanelWidth" type="number" min="50"></label>
+      <label>Panel Height (px)<input id="i-PanelHeight" type="number" min="50"></label>
+      <label class="check"><input id="i-ShowDebug" type="checkbox"> ShowDebug</label>
+      <label class="check"><input id="i-IsManaged" type="checkbox"> IsManaged</label>
+      <label class="check"><input id="i-ExcludeLicense" type="checkbox"> ExcludeLicense</label>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Plugin Properties</div>
+    <div id="propEmpty" class="empty-hint" style="display:none">No properties yet — add one below.</div>
+    <table id="propTable">
+      <thead><tr><th>Name</th><th style="width:74px">Type</th><th>Value</th><th style="width:110px">Min / Max</th><th style="width:24px"></th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <div class="add-row">
+      <select id="newPropType" title="Type of the new property">
+        <option value="string">String</option>
+        <option value="integer">Integer</option>
+        <option value="double">Double</option>
+        <option value="boolean">Boolean</option>
+        <option value="enum">Enum</option>
+      </select>
+      <button id="btnAddProp" class="mini-btn">+ Add property</button>
+    </div>
+    <div id="propDetail" style="display:none">
+      <div class="section-title" id="propDetailTitle">Property details</div>
+      <div class="grid2">
+        <label class="wide" id="pd-ChoicesLabel">Choices (comma separated)<input id="pd-Choices" type="text"></label>
+        <label class="wide">Header<input id="pd-Header" type="text"></label>
+        <label class="wide">Comment<input id="pd-Comment" type="text"></label>
+        <label class="wide">Description<input id="pd-Description" type="text"></label>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Pins (GetPins)</div>
+    <table id="pinTable">
+      <thead><tr><th>Name</th><th style="width:78px">Direction</th><th style="width:78px">Domain</th><th style="width:24px"></th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <button id="btnAddPin" class="mini-btn">+ Add pin</button>
+  </div>
+
+  <div class="export-row">
+    <button id="btnExport" class="export-btn" title="Export the project as .qplug">Export .qplug</button>
+    <button id="btnExportEncrypted" class="export-btn" title="Export the project as encrypted .qplugx2">Export .qplugx2</button>
+  </div>
+
+  <script src="../_NodeJs/FrameBridge.js"></script>
+  <script src="createProperties.js" defer></script>
+  <script src="../_NodeJs/noSpellcheck.js"></script>
+</body>
+</html>

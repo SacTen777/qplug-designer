@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="../_NodeJs/scrollbar.css">
+  <link rel="stylesheet" href="../_NodeJs/base.css">
+  <link rel="stylesheet" href="../_NodeJs/controls.css">
+  <link rel="stylesheet" href="createControlProperties.css">
+</head>
+<body>
+  <div id="cpEmpty" class="empty-hint">Select an element to edit its properties.</div>
+
+  <div id="cpBody" style="display:none">
+    <div class="section" id="cp-BaseSec">
+      <div class="section-title" id="cp-BaseTitle">Element</div>
+      <div class="rows">
+        <label id="cp-NameLabel">Name<input id="cp-Name" type="text"></label>
+        <label id="cp-TypeLabel">Control type
+          <select id="cp-Type">
+            <option>Text</option><option>Button</option><option>Knob</option>
+            <option>Indicator</option><option>Fader</option><option>Label</option>
+          </select>
+        </label>
+        <label id="cp-GfxTypeLabel">Graphic type<input id="cp-GfxType" type="text" disabled></label>
+        <label id="cp-PrettyNameLabel">Pretty name<input id="cp-PrettyName" type="text"></label>
+        <label id="cp-LegendLabel" title="Button label. In array controls use {i} for the element number, e.g. IN {i}">Legend<input id="cp-Legend" type="text"></label>
+        <label id="cp-TextLabel" class="wide">Text<input id="cp-Text" type="text"></label>
+        <label id="cp-PageLabel">Page<select id="cp-Page"></select></label>
+      </div>
+      <div class="grid4">
+        <label>X<input id="cp-X" type="number"></label>
+        <label>Y<input id="cp-Y" type="number"></label>
+        <label>Width<input id="cp-W" type="number"></label>
+        <label>Height<input id="cp-H" type="number"></label>
+      </div>
+    </div>
+
+    <div class="section" id="cp-ArraySec">
+      <div class="section-title">Array Elements</div>
+      <div class="grid2">
+        <label>Stacking
+          <select id="cs-Dir">
+            <option value="v">Vertical (top &rarr; bottom)</option>
+            <option value="h">Horizontal (left &rarr; right)</option>
+          </select>
+        </label>
+        <label>Count source
+          <select id="cs-Src">
+            <option value="fixed">Fixed count</option>
+            <option value="property">Plugin property (in Q-SYS)</option>
+          </select>
+        </label>
+      </div>
+      <div class="grid2" id="cs-fixed">
+        <label>Elements<input id="cs-Count" type="number" min="1" max="999"></label>
+      </div>
+      <div class="grid2">
+        <label title="Space between the array elements in px (layout Spacing)">Gap (px)<input id="cs-Gap" type="number" min="0" max="999"></label>
+        <label title="Edit a single array element separately — in Q-SYS every element (NAME 1, NAME 2 …) has its own layout entry">Edit element
+          <select id="cs-Elem"></select>
+        </label>
+      </div>
+      <div id="cs-ElemHint" class="elem-hint" style="display:none"></div>
+      <div class="grid2" id="cs-prop" style="display:none">
+        <label>Property<select id="cs-Prop"></select></label>
+        <label>Start value<input id="cs-Start" type="number" min="1"></label>
+        <label>Min<input id="cs-Min" type="number" min="1"></label>
+        <label>Max<input id="cs-Max" type="number" min="1"></label>
+      </div>
+    </div>
+
+    <div class="section" id="cp-ControlSec">
+      <div class="section-title">Control (Q-SYS GetControls)</div>
+      <div class="grid2">
+        <label id="cp-ButtonTypeLabel">Button type
+          <select id="cp-ButtonType"><option>Toggle</option><option>Momentary</option><option>Trigger</option><option>StateTrigger</option><option>On</option><option>Off</option><option>Custom</option></select>
+        </label>
+        <label id="cp-ControlUnitLabel">Control unit
+          <select id="cp-ControlUnit"><option>dB</option><option>Hz</option><option>Float</option><option>Integer</option><option>Pan</option><option>Percent</option><option>Position</option><option>Seconds</option></select>
+        </label>
+        <label id="cp-IndicatorTypeLabel">Indicator type
+          <select id="cp-IndicatorType"><option>Led</option><option>Meter</option><option>Text</option><option>Status</option></select>
+        </label>
+        <label id="cp-MinLabel">Min<input id="cp-Min" type="number" step="any"></label>
+        <label id="cp-MaxLabel">Max<input id="cp-Max" type="number" step="any"></label>
+        <label id="cp-DefaultValueLabel">Default value<input id="cp-DefaultValue" type="text"></label>
+        <label id="cp-PinStyleLabel">Pin style
+          <select id="cp-PinStyle"><option value="">(no pin)</option><option>Input</option><option>Output</option><option>Both</option><option>None</option></select>
+        </label>
+        <label id="cp-UserPinLabel" class="check"><input id="cp-UserPin" type="checkbox"> User pin</label>
+      </div>
+      <div class="grid2">
+        <label id="cp-IconLabel">Icon
+          <select id="cp-Icon"><option value="">(none)</option></select>
+        </label>
+        <label id="cp-IconTypeLabel">Icon type
+          <select id="cp-IconType"><option>Icon</option><option>Image</option><option>SVG</option></select>
+        </label>
+      </div>
+      <div class="rows">
+        <button id="cp-IconImage" class="mini-btn" title="Choose a local PNG/JPG/SVG as icon">Choose image / SVG…</button>
+        <button id="cp-IconClear" class="mini-btn" title="Remove the icon">Clear icon</button>
+        <span id="cp-IconInfo" class="icon-info"></span>
+      </div>
+    </div>
+
+    <div class="section" id="cp-StyleSec">
+      <div class="section-title">Style (Q-SYS layout)</div>
+      <div class="rows">
+        <label id="cp-StyleLabel">Display style
+          <select id="cp-Style">
+            <option>Button</option><option>Text</option><option>Knob</option><option>Fader</option>
+            <option>Meter</option><option>Led</option><option>Indicator</option>
+            <option>ListBox</option><option>ComboBox</option><option>Media</option><option>None</option>
+          </select>
+        </label>
+        <label id="cp-ColorLabel">Color<div class="colorrow"><button id="cp-Color" class="swatch" title="Pick a color"></button><button id="cp-ColorClear" class="mini" title="Reset">&times;</button></div></label>
+        <label id="cp-TextColorLabel">Text color<div class="colorrow"><button id="cp-TextColor" class="swatch" title="Pick a color"></button><button id="cp-TextColorClear" class="mini" title="Reset">&times;</button></div></label>
+        <label id="cp-FillLabel">Fill (background)<div class="colorrow"><button id="cp-Fill" class="swatch" title="Pick a color"></button><button id="cp-FillClear" class="mini" title="Reset">&times;</button></div></label>
+        <label id="cp-StrokeColorLabel">Stroke color<div class="colorrow"><button id="cp-StrokeColor" class="swatch" title="Pick a color"></button><button id="cp-StrokeColorClear" class="mini" title="Reset">&times;</button></div></label>
+        <label id="cp-OffColorLabel">Off color<div class="colorrow"><button id="cp-OffColor" class="swatch" title="Pick a color"></button><button id="cp-OffColorClear" class="mini" title="Reset">&times;</button></div></label>
+        <label id="cp-BackgroundColorLabel">Background color<div class="colorrow"><button id="cp-BackgroundColor" class="swatch" title="Pick a color"></button><button id="cp-BackgroundColorClear" class="mini" title="Reset">&times;</button></div></label>
+        <label id="cp-IconColorLabel">Icon color<div class="colorrow"><button id="cp-IconColor" class="swatch" title="Pick a color"></button><button id="cp-IconColorClear" class="mini" title="Reset">&times;</button></div></label>
+        <label id="cp-StrokeWidthLabel">Stroke width<input id="cp-StrokeWidth" type="number" min="0" max="64"></label>
+        <label id="cp-CornerRadiusLabel">Corner radius<input id="cp-CornerRadius" type="number" min="0" max="99"></label>
+        <label id="cp-MarginLabel">Margin<input id="cp-Margin" type="number" min="0" max="99"></label>
+        <label id="cp-PaddingLabel">Padding<input id="cp-Padding" type="number" min="0" max="99"></label>
+        <label id="cp-FontSizeLabel">Font size<input id="cp-FontSize" type="number" min="6" max="99"></label>
+        <label id="cp-FontLabel">Font
+          <select id="cp-Font"><option value="">(default)</option></select>
+        </label>
+        <label id="cp-FontStyleLabel">Font style
+          <select id="cp-FontStyle"></select>
+        </label>
+        <label id="cp-HAlignLabel">Text align
+          <select id="cp-HAlign"><option value="">(default Center)</option><option>Left</option><option>Center</option><option>Right</option></select>
+        </label>
+        <label id="cp-VAlignLabel">Vertical align
+          <select id="cp-VAlign"><option value="">(default Center)</option><option>Top</option><option>Center</option><option>Bottom</option></select>
+        </label>
+        <label id="cp-WordWrapLabel" class="check"><input id="cp-WordWrap" type="checkbox"> Word wrap</label>
+        <label id="cp-ButtonStyleLabel">Button style
+          <select id="cp-ButtonStyle"><option>Toggle</option><option>Momentary</option><option>Trigger</option><option>StateTrigger</option><option>On</option><option>Off</option><option>Custom</option></select>
+        </label>
+        <label id="cp-ButtonVisualStyleLabel">Button look
+          <select id="cp-ButtonVisualStyle"><option value="">(default Gloss)</option><option>Gloss</option><option>Flat</option></select>
+        </label>
+        <label id="cp-CustomButtonUpLabel">Custom up text<input id="cp-CustomButtonUp" type="text"></label>
+        <label id="cp-CustomButtonDownLabel">Custom down text<input id="cp-CustomButtonDown" type="text"></label>
+        <label id="cp-UnlinkOffColorLabel" class="check"><input id="cp-UnlinkOffColor" type="checkbox"> Unlink off color</label>
+        <label id="cp-TextBoxStyleLabel">Textbox style
+          <select id="cp-TextBoxStyle"><option value="">(default Normal)</option><option>Normal</option><option>Meter</option><option>NoBackground</option></select>
+        </label>
+        <label id="cp-ShowTextboxLabel" class="check"><input id="cp-ShowTextbox" type="checkbox"> Show textbox</label>
+        <label id="cp-IsReadOnlyLabel" class="check"><input id="cp-IsReadOnly" type="checkbox"> Read only</label>
+        <label id="cp-MeterStyleLabel">Meter style
+          <select id="cp-MeterStyle"><option value="">(default Standard)</option><option>Standard</option><option>Level</option><option>Reduction</option><option>Gain</option></select>
+        </label>
+        <label id="cp-ClassNameLabel" title="Default CSS class name of the control when it is dragged onto a UCI">CSS class name<input id="cp-ClassName" type="text" spellcheck="false"></label>
+      </div>
+    </div>
+  </div>
+
+  <div id="cpNodeSec" style="display:none">
+    <div class="section">
+      <div class="section-title" id="cpNodeTitle">Process node</div>
+      <div id="cpNodeInfo" class="empty-hint"></div>
+      <div id="cpNodeFilterWrap" style="display:none">
+        <input id="cpNodeFilter" type="text" placeholder="Filter properties…" spellcheck="false">
+      </div>
+      <div id="cpNodeProps" class="pn-rows"></div>
+    </div>
+  </div>
+
+  <script src="../_NodeJs/FrameBridge.js"></script>
+  <script src="createControlProperties.js" defer></script>
+  <script src="../_NodeJs/noSpellcheck.js"></script>
+</body>
+</html>

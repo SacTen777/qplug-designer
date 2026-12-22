@@ -1,0 +1,382 @@
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: #1f1f1f;
+  color: #c9c9c9;
+  font-family: 'Segoe UI', Tahoma, sans-serif;
+  font-size: 12px;
+  overflow: hidden;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+}
+
+#tabbar {
+  display: flex;
+  align-items: flex-end;
+  gap: 1px;
+  padding: 4px 4px 0 4px;
+  background: #1a1a1a;
+  flex-shrink: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  /* wheel scrolls the strip; no visible scrollbar */
+  scrollbar-width: none;
+}
+
+#tabbar::-webkit-scrollbar { display: none; }
+
+.tab {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: #242424;
+  border: 1px solid #2e2e2e;
+  border-bottom: none;
+  border-radius: 0;
+  padding: 3px 7px;
+  cursor: context-menu;
+  user-select: none;
+  white-space: nowrap;
+  font-size: 11px;
+  color: #9a9a9a;
+}
+
+.tab:hover { background: #2b2b2b; }
+
+.tab.active {
+  background: #303030;
+  color: #e6e6e6;
+  box-shadow: inset 0 2px 0 #0099ff;
+}
+
+.tab .tab-label { overflow: hidden; text-overflow: ellipsis; max-width: 140px; }
+
+.tab .close {
+  background: none;
+  border: none;
+  color: #777;
+  font-size: 10px;
+  padding: 0;
+  cursor: context-menu;
+}
+
+.tab .close:hover { color: #ff5050; }
+
+.tab-add {
+  background: none;
+  border: 1px dashed #3a3a3a;
+  color: #888;
+  min-width: 22px;
+  text-align: center;
+}
+
+/* pinned RectifyProperties tab – amber, cannot be closed or dragged */
+.tab-rectify {
+  background: #2a2418;
+  border-color: #4a3c1e;
+  color: #d9b56a;
+  margin-left: 6px;
+  cursor: context-menu;
+}
+
+.tab-rectify::before {
+  content: "\0192";
+  font-style: italic;
+  color: #e0a030;
+  font-size: 11px;
+}
+
+.tab-rectify:hover { background: #332b1c; }
+
+.tab-rectify.active {
+  background: #3a3019;
+  color: #f2d79a;
+  box-shadow: inset 0 2px 0 #e0a030;
+}
+
+/* pinned Design-Time tab – teal, top-level helper code */
+.tab-prelude {
+  background: #16282a;
+  border-color: #24464a;
+  color: #7fd0c8;
+  margin-right: 6px;
+  cursor: context-menu;
+}
+
+.tab-prelude::before {
+  content: "\2699";
+  font-size: 10px;
+  color: #5fb3aa;
+}
+
+.tab-prelude:hover { background: #1c3437; }
+
+.tab-prelude.active {
+  background: #1f3a3d;
+  color: #c9f0ea;
+  box-shadow: inset 0 2px 0 #2fb3a3;
+}
+
+/* pinned Script Order tab – blue, always first, cannot be closed or dragged */
+.tab-order {
+  background: #1b2630;
+  border-color: #2b3d4d;
+  color: #7fb6e0;
+  margin-right: 6px;
+  cursor: context-menu;
+}
+
+.tab-order::before {
+  content: "\2630";
+  font-size: 10px;
+  color: #6aa9d8;
+}
+
+.tab-order:hover { background: #22303c; }
+
+.tab-order.active {
+  background: #24343f;
+  color: #cfe6f7;
+  box-shadow: inset 0 2px 0 #0099ff;
+}
+
+/* ---------- Script Order tab: sortable export-order list ---------- */
+#orderHost {
+  display: none;
+  flex: 1 1 auto;
+  min-height: 0;
+  flex-direction: column;
+  border-top: 1px solid #333;
+  background: #1f1f1f;
+  padding: 10px 12px;
+  box-sizing: border-box;
+  overflow-y: auto;
+}
+
+.order-head {
+  color: #8a8a8a;
+  font-size: 11px;
+  margin-bottom: 10px;
+  line-height: 1.35;
+}
+
+#orderList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.order-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: #161616;
+  outline: 1px solid #3a3a3a;
+  outline-offset: -1px;
+  border-radius: 5px;
+  cursor: grab;
+  font-size: 12px;
+  color: #d6d6d6;
+}
+
+.order-item:hover { background: #202020; outline-color: #0099ff; }
+.order-item:active { cursor: grabbing; }
+.order-item.sortable-ghost { opacity: .4; }
+
+.order-num { color: #7aa7ff; min-width: 18px; }
+
+.order-name {
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.order-info { color: #7a7a7a; font-size: 10.5px; }
+
+#cmHost {
+  flex: 1 1 auto;
+  min-height: 0;
+  border-top: 1px solid #333;
+}
+
+#cmHost .CodeMirror {
+  height: 100%;
+  background: #101010;
+  color: #d6d6d6;
+  font-family: Consolas, 'Courier New', monospace;
+  font-size: 12.5px;
+}
+
+/* ---------- selection highlight ----------
+   the material-darker default (20 % grey / 20 % teal) is nearly invisible on the
+   #101010 editor background -> use the app accent blue */
+#cmHost .cm-s-material-darker div.CodeMirror-selected {
+  background: rgba(0, 153, 255, 0.22) !important;
+}
+
+#cmHost .cm-s-material-darker.CodeMirror-focused div.CodeMirror-selected {
+  background: rgba(0, 153, 255, 0.32) !important;
+}
+
+#cmHost .cm-s-material-darker .CodeMirror-line::selection,
+#cmHost .cm-s-material-darker .CodeMirror-line > span::selection,
+#cmHost .cm-s-material-darker .CodeMirror-line > span > span::selection {
+  background: rgba(0, 153, 255, 0.45) !important;
+}
+
+#cmHost .cm-s-material-darker .CodeMirror-line::-moz-selection,
+#cmHost .cm-s-material-darker .CodeMirror-line > span::-moz-selection,
+#cmHost .cm-s-material-darker .CodeMirror-line > span > span::-moz-selection {
+  background: rgba(0, 153, 255, 0.45) !important;
+}
+
+
+/* ---------- real-time Lua syntax check (CodeMirror lint) ---------- */
+.cm-lua-error-line {
+  background: rgba(255, 70, 70, 0.14) !important;
+}
+/* tooltip a bit closer to the dark app style */
+.CodeMirror-lint-tooltip {
+  background-color: #241a1a !important;
+  border: 1px solid #a33 !important;
+  color: #ffd9d9 !important;
+  font-family: Consolas, 'Courier New', monospace !important;
+  font-size: 11px !important;
+  border-radius: 3px !important;
+  z-index: 1000 !important;
+}
+
+/* ---------- VS Code-style find / replace widget ---------- */
+#cmHost { position: relative; }
+
+#findWidget {
+  position: absolute;
+  top: 6px;
+  right: 24px;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 4px 5px;
+  background: #181818;
+  border: 1px solid #3a3a3a;
+  border-radius: 4px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .55);
+  font-family: 'Segoe UI', Tahoma, sans-serif;
+  font-size: 12px;
+  color: #cccccc;
+}
+#findWidget[hidden] { display: none; }
+#findWidget .fw-row[hidden] { display: none; }
+
+#findWidget .fw-row {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+#findWidget .fw-field {
+  display: flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 2px 0 0;
+  background: #1e1e1e;
+  border: 1px solid #3c3c3c;
+  border-radius: 2px;
+}
+#findWidget .fw-field:focus-within { border-color: #2fb3a3; }
+
+#findWidget .fw-field input {
+  width: 178px;
+  height: 20px;
+  margin: 0 0 0 4px;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #e6e6e6;
+  font-family: Consolas, 'Courier New', monospace;
+  font-size: 12px;
+}
+#findWidget .fw-field input::placeholder { color: #7a7a7a; }
+
+#findWidget .fw-opt {
+  width: 24px;
+  height: 20px;
+  margin-left: 1px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  background: transparent;
+  color: #9d9d9d;
+  font-family: 'Segoe UI', Tahoma, sans-serif;
+  font-size: 11px;
+  line-height: 1;
+  cursor: context-menu;
+}
+#findWidget .fw-opt:hover { background: #333; color: #d6d6d6; }
+#findWidget .fw-opt.on {
+  background: rgba(47, 179, 163, .25);
+  border-color: #2fb3a3;
+  color: #d8fff8;
+}
+
+#findWidget .fw-icon {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 3px;
+  background: transparent;
+  color: #b5b5b5;
+  font-size: 13px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: context-menu;
+}
+#findWidget .fw-icon:hover { background: #37373d; color: #ffffff; }
+#findWidget .fw-icon.fw-toggle { transition: transform .12s ease; }
+#findWidget .fw-icon.fw-toggle.open { transform: rotate(90deg); }
+
+#findWidget .fw-btn {
+  height: 22px;
+  padding: 0 7px;
+  border: 1px solid #3c3c3c;
+  border-radius: 2px;
+  background: #333333;
+  color: #d0d0d0;
+  font-family: 'Segoe UI', Tahoma, sans-serif;
+  font-size: 11px;
+  cursor: context-menu;
+}
+#findWidget .fw-btn:hover { background: #3f3f3f; border-color: #4a4a4a; color: #ffffff; }
+
+#findWidget .fw-count {
+  /*min-width: 96px;*/
+  padding: 0 4px;
+  text-align: right;
+  white-space: nowrap;
+  color: #9d9d9d;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+#findWidget .fw-count.none { color: #e08a8a; }
+
+/* match highlights inside the editor */
+.cm-find-match {
+  background: rgba(234, 92, 0, .32);
+  border-radius: 1px;
+}
+.cm-find-current {
+  background: rgba(234, 92, 0, .72);
+  outline: 1px solid rgba(255, 190, 80, .9);
+  border-radius: 1px;
+}

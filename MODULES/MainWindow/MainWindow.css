@@ -1,0 +1,33 @@
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: #131313;
+  overflow: hidden;
+}
+
+.lm_content {
+  overflow: hidden;
+  /* iframes below are position:absolute -> the pane must be their containing block */
+  position: relative;
+}
+
+.lm_content > div {
+  width: 100%;
+  height: 100%;
+}
+
+.lm_content iframe {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  top: 0;
+  left: 0;
+  border: none;
+}
+
+/* full tab titles (reference theme clamps tab width to 90px) */
+.lm_header .lm_tab {
+  width: auto !important;
+  min-width: 60px;
+}

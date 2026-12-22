@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UI Editor</title>
+  <link rel="stylesheet" href="../_NodeJs/scrollbar.css">
+  <link rel="stylesheet" href="../_NodeJs/base.css">
+  <link rel="stylesheet" href="index.css">
+  <link rel="stylesheet" href="Object.css">
+  <link rel="stylesheet" href="Viewer.css">
+</head>
+<body style="overflow: hidden;">
+  <script src="moveable.min.js"></script>
+  <script src="moveable-helper.min.js"></script>
+  <script src="infinite-viewer.min.js"></script>
+
+  <div id="sidebar">
+    <div id="sideHead">Elements</div>
+    <div id="sideSearch"><input id="elSearch" type="text" placeholder="Search…" spellcheck="false"></div>
+    <div id="elList"></div>
+  </div>
+
+  <div id="main">
+    <div id="infoboxRight"></div>
+
+    <div class="align-controls">
+      <div class="align-btn" onclick="alignLeft()" title="Align left"><i style="-webkit-mask-image:url(../../IMG/Menu/Layout/left.png)"></i></div>
+      <div class="align-btn" onclick="alignRight()" title="Align right"><i style="-webkit-mask-image:url(../../IMG/Menu/Layout/right.png)"></i></div>
+      <div class="align-btn" onclick="alignTop()" title="Align top"><i style="-webkit-mask-image:url(../../IMG/Menu/Layout/top.png)"></i></div>
+      <div class="align-btn" onclick="alignBottom()" title="Align bottom"><i style="-webkit-mask-image:url(../../IMG/Menu/Layout/bottom.png)"></i></div>
+      <div class="divider"></div>
+      <div class="align-btn" onclick="centerHorizontal()" title="Center horizontally"><i style="-webkit-mask-image:url(../../IMG/Menu/Layout/center-horizontal.png)"></i></div>
+      <div class="align-btn" onclick="centerVertical()" title="Center vertically"><i style="-webkit-mask-image:url(../../IMG/Menu/Layout/center-vertical.png)"></i></div>
+      <div class="divider"></div>
+      <div class="align-btn" onclick="distributeHorizontal()" title="Space horizontal"><i style="-webkit-mask-image:url(../../IMG/Menu/Layout/space-horizontal.png)"></i></div>
+      <div class="align-btn" onclick="distributeVertical()" title="Space vertical"><i style="-webkit-mask-image:url(../../IMG/Menu/Layout/space-vertical.png)"></i></div>
+      <div class="divider"></div>
+      <div class="align-btn" onclick="matchWidth()" title="Same width"><i style="-webkit-mask-image:url(../../IMG/Menu/Layout/width.png)"></i></div>
+      <div class="align-btn" onclick="matchHeight()" title="Same height"><i style="-webkit-mask-image:url(../../IMG/Menu/Layout/height.png)"></i></div>
+    </div>
+
+    <div class="zoom-controls">
+      <div class="zoom-btn" id="zoom-in" onclick="zoomIn()" title="Zoom in"></div>
+      <div class="zoom-btn" id="zoom-out" onclick="zoomOut()" title="Zoom out"></div>
+      <div class="divider"></div>
+      <div class="zoom-btn" id="zoom-center" onclick="startView()" title="Center view"></div>
+    </div>
+
+    <div class="guides horizontal"></div>
+    <div class="guides vertical"></div>
+
+    <div class="viewer" id="viewer"
+         ondrop="window.parent.window.parent.dropHandler(event, viewerDropPos(event));"
+         ondragover="window.parent.window.parent.dragOverHandler(event);"
+         ondragleave="window.parent.window.parent.dragLeaveHandler(event);">
+      <div class="viewport" id="viewport" style="width: 0px; height: 0px;">
+        <div class="qsys-titlebar" id="qsysTitlebar"><span class="qsys-title-text" id="qsysTitleText"></span><span class="qsys-close"></span></div>
+        <div class="canvas" id="canvas" style="position: absolute; transform: translate(0px, 0px); transform-origin: 0% 0%; width: 400px; height: 300px;"></div>
+        <div class="elements" id="elements" style="position: absolute; width: 400px; height: 300px; left: 0px; top: 0px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="../_NodeJs/FrameBridge.js"></script>
+  <script src="createElements/elementStyle.js"></script>
+  <script src="createElements/createButton.js"></script>
+  <script src="createElements/createText.js"></script>
+  <script src="createElements/createIndicator.js"></script>
+  <script src="createElements/createKnob.js"></script>
+  <script src="createElements/createFader.js"></script>
+  <script src="createElements/createGroupBox.js"></script>
+  <script src="createElements/createLabel.js"></script>
+  <script src="createElements/createTextfeld.js"></script>
+  <script src="createElements/createHeader.js"></script>
+  <script src="createElements/createRechteck.js"></script>
+  <script src="createElements/createBild.js"></script>
+  <script src="createElements/createMisc.js"></script>
+
+  <script src="index.js"></script>
+  <script src="createAlignment.js"></script>
+  <script src="createHandler.js"></script>
+  <script src="createSelectBox.js"></script>
+  <script src="createSidebar.js"></script>
+  <script src="createViewer.js" defer></script>
+  <script src="../_NodeJs/noSpellcheck.js"></script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Start</title>
+  <link rel="stylesheet" href="../../_NodeJs/controls.css">
+  <link rel="stylesheet" href="../../_NodeJs/base.css">
+  <link rel="stylesheet" href="../../_NodeJs/scrollbar.css">
+  <link rel="stylesheet" href="index.css">
+</head>
+<body>
+  <div class="header">
+    <img src="../../../IMG/Title/title.png" alt="" class="logo">
+    <span class="title">QPlug Designer</span>
+    <button id="closeButton" title="Close">&#x2715;</button>
+  </div>
+
+  <div class="main">
+    <div class="sidebar">
+      <button id="newButton" class="big-btn">New Project</button>
+      <button id="openButton" class="big-btn">Open Project&hellip;</button>
+      <div class="toggle-container">
+        <input type="checkbox" id="showStartCheckbox" checked>
+        <label for="showStartCheckbox">Show at startup</label>
+      </div>
+    </div>
+    <div class="content">
+      <h2>Recent Projects</h2>
+      <div class="recent-projects">
+        <ul id="recentList"></ul>
+      </div>
+      <div class="sticky-footer">
+        <button id="clearButton" class="clear-button">Empty list</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="index.js"></script>
+  <script src="../../_NodeJs/noSpellcheck.js"></script>
+</body>
+</html>

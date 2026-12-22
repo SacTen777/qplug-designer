@@ -1,0 +1,336 @@
+/* Menu – collapsible ribbon (design matched to the QPlug Designer panes) */
+html, body {
+  position: relative;
+  height: calc(100% - 1px);
+  margin: 0;
+  padding: 0;
+  background: #1a1a1a;
+  font-family: 'Segoe UI', Tahoma, sans-serif;
+  -webkit-user-drag: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+#menu {
+  background: #1a1a1a;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+/* ---------- head: tabs ---------- */
+#menuhead {
+  display: flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 6px;
+  background: #161616;
+  border-bottom: 1px solid #2c2c2c;
+  box-sizing: border-box;
+  gap: 1px;
+}
+
+#menuhead > button {
+  height: 20px;
+  background: transparent;
+  border: none;
+  border-radius: 3px;
+  color: #9a9a9a;
+  font-family: inherit;
+  font-size: 11.5px;
+  padding: 0 11px;
+  cursor: context-menu;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  outline: none;
+  white-space: nowrap;
+}
+
+#menuhead > button:hover {
+  background: #242424;
+  color: #e6e6e6;
+}
+
+#menuhead > button.active {
+  background: #242424;
+  color: #ffffff;
+  box-shadow: inset 0 -2px 0 #7aa6ff00;
+}
+
+#menuhead > #menuregister-home {
+  width: 28px;
+  padding: 0;
+}
+
+#menuregister-home img {
+  width: 14px;
+  height: 14px;
+  filter: invert(1);
+  opacity: .75;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+#menuregister-home:hover img { opacity: 1; }
+
+.mhead-sep {
+  width: 1px;
+  height: 12px;
+  background: #333333;
+  margin: 0 5px;
+}
+
+#menuhead > #menuHide {
+  margin-left: auto;
+  width: 26px;
+  padding: 0;
+  color: #8a8a8a;
+  font-size: 12px;
+}
+
+/* ---------- body: sections ---------- */
+.menubody {
+  display: none;
+  height: 118px;
+  box-sizing: border-box;
+  background: #1a1a1a;
+  padding: 5px 8px;
+  gap: 8px;
+  border-bottom: 1px solid #2c2c2c;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.menubody.active { display: flex; }
+
+
+.menubody::-webkit-scrollbar { height: 8px; width: 8px; }
+.menubody::-webkit-scrollbar-thumb { border: none; }
+
+.msec {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 auto;              /* cards keep their width – the ribbon scrolls instead */
+  background: #1f1f1f;
+  border: 1px solid #2c2c2c;
+  border-radius: 4px;
+  padding: 3px 5px 15px 5px;   /* bottom padding reserves the title line */
+  min-width: 0;
+}
+
+/* section name: flush at the bottom edge (2 px gap), centred */
+.msec-title {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 2px;
+  color: #7aa7ff;
+  font-size: 9.5px;
+  letter-spacing: .5px;
+  text-transform: uppercase;
+  text-align: center;
+  line-height: 1;
+  margin: 0;
+  opacity: .9;
+  white-space: nowrap;
+}
+
+.msec-items {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+/* big button next to a column of normal buttons */
+.msec-items.row {
+  flex-direction: row;
+  align-items: stretch;
+  gap: 5px;
+}
+
+.msec-col {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+}
+
+.msec-items.grid {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 1px 6px;
+  align-content: start;
+}
+
+.msec-items.cols3 {
+  grid-template-columns: repeat(3, auto);
+}
+
+
+.mbtn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 18px;
+  padding: 0 6px;
+  background: transparent;
+  border: none;
+  border-radius: 3px;
+  color: #c9c9c9;
+  font-family: inherit;
+  font-size: 11px;
+  cursor: context-menu;
+  text-align: left;
+  white-space: nowrap;
+  outline: none;
+}
+
+.mbtn:hover {
+  background: #2a2a2a;
+  color: #ffffff;
+}
+
+.mbtn:active { background: #333333; }
+
+.mbtn img {
+  width: 12px;
+  height: 12px;
+  object-fit: contain;
+  filter: grayscale(100%) invert(100%);
+  opacity: .65;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+.mbtn:hover img { opacity: 1; }
+
+.mbtn.primary { color: #ffffff; }
+
+.mbtn.primary:hover { background: #26374d; }
+
+/* big tile button (full card height, icon above the label) */
+.mbtn.big {
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  height: auto;
+  min-width: 78px;
+  padding: 4px 8px;
+  text-align: center;
+  white-space: normal;
+  line-height: 1.15;
+  background: #262626;
+  border-radius: 4px;
+  color: #e6e6e6;
+}
+
+.mbtn.big img {
+  width: 20px;
+  height: 20px;
+  opacity: .85;
+}
+
+.mbtn.big:hover {
+  background: #333333;
+  color: #ffffff;
+  outline: 1px solid #ffffff45;
+  outline-offset: -1px;
+}
+
+.mbtn.big.primary { color: #ffffff; }
+
+.mbtn.big.primary:hover { background: #26374d; }
+
+.mbtn.danger:hover {
+  background: #3a2222;
+  color: #ffb3b3;
+}
+
+/* alignment icon buttons */
+.msec-icons {
+  display: grid;
+  grid-template-columns: repeat(5, 24px);
+  gap: 3px;
+}
+
+.micon {
+  width: 24px;
+  height: 24px;
+  border-radius: 3px;
+  background: #262626;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: context-menu;
+}
+
+.micon:hover {
+  background: #3d3d3d;
+  outline: 1px solid #ffffff55;
+  outline-offset: -1px;
+}
+
+.micon i {
+  display: block;
+  width: 14px;
+  height: 14px;
+  background-color: #adadad;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  -webkit-mask-size: contain;
+  pointer-events: none;
+}
+
+.micon:hover i { background-color: #ffffff; }
+
+/* ---------- saved workspaces (Start tab) ---------- */
+#wsList {
+  max-height: 84px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  gap: 1px;
+}
+
+.ws-row {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+}
+
+.ws-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: block;
+  line-height: 18px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ws-del {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: 3px;
+  color: #777;
+  font-size: 10px;
+  cursor: context-menu;
+}
+
+.ws-del:hover { background: #3a2222; color: #ffb3b3; }
+
+.ws-empty {
+  color: #6f6f6f;
+  font-size: 10.5px;
+  padding: 2px 6px;
+  white-space: nowrap;
+}

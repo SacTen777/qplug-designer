@@ -1,0 +1,111 @@
+/* Object.css – element preview styles + Moveable handle look (from the reference) */
+
+/* ---------- base ---------- */
+.el-gfx,
+.el-ctrl {
+  position: absolute;
+  box-sizing: border-box;
+  font-size: 11px;
+  color: #222;
+  font-family: 'Segoe UI', Tahoma, sans-serif;
+  overflow: hidden;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ---------- controls ---------- */
+.el-btn { background: #a6a6a6; text-align: center; gap: 4px; }
+.el-btn .el-icon-img {
+  width: 14px; height: 14px; flex: 0 0 auto;
+  background-size: contain; background-repeat: no-repeat; background-position: center;
+  border-radius: 2px;
+}
+.el-btn .el-icon-name { font-size: 9px; opacity: .75; }
+.el-indicator { background: #333; border-radius: 3px; }
+.el-indicator.el-led { border-radius: 50%; }
+.el-indicator.el-meter { background: #2b2b2b; }
+.el-knob { background: #b4b4b4; }
+.el-fader { background: #b4b4b4; }
+.el-fader .fader-track {
+  position: absolute; left: 50%; top: 6px; bottom: 6px; width: 4px;
+  transform: translateX(-50%); background: #6f6f6f; border-radius: 2px;
+}
+.el-fader .fader-value { position: relative; font-size: 10px; }
+.el-meter .meter-value { font-size: 10px; }
+.el-textbox { background: #b4b4b4; }
+.el-listbox { background: #b4b4b4; }
+.el-listbox::after {
+  content: ''; position: absolute; right: 4px; top: 50%; margin-top: -2px;
+  border-left: 4px solid transparent; border-right: 4px solid transparent; border-top: 5px solid #444;
+}
+.el-media { background: #2b2b2b; color: #ddd; }
+.el-none {
+  background: transparent; color: #888; font-size: 10px;
+  border: 1px dashed #555; border-radius: 2px;
+}
+
+/* array elements belong together (one layer item, N instances) */
+.pv-array { box-shadow: inset 3px 0 0 rgba(0, 153, 255, .55); }
+
+/* ---------- graphics ---------- */
+.el-groupbox {
+  background: transparent;
+  border: 1px solid #6f6f6f;
+  border-radius: 4px;
+  display: block;
+}
+
+.el-groupbox > .gb-label {
+  position: absolute;
+  top: 0;
+  left: 6px;
+  transform: translateY(-50%);
+  background: #f0f0f1;      /* panel colour – the label sits on the panel like in Q-SYS */
+  color: #000000;
+  font-size: 10px;
+  padding: 0 4px;
+  white-space: nowrap;
+}
+
+.el-label { color: #e6e6e6; display: flex; }
+.el-text { color: #333; display: flex; }
+.el-header { color: #e6e6e6; display: flex; font-weight: 600; }
+.el-rechteck { background: #b4b4b4; border: 1px solid #6f6f6f; }
+.el-bild {
+  background-color: #9a9a9a;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
+
+/* ---------- Moveable handles (reference look: white squares, thin lines) ---------- */
+.moveable-line {
+  background: #575757 !important;
+  height: 1px !important;
+  width: 1px !important;
+}
+
+.moveable-control {
+  width: 8px !important;
+  height: 8px !important;
+  margin-top: -4px !important;
+  margin-left: -4px !important;
+  border-radius: 0 !important;
+  background: #fff !important;
+  border: 1px solid #575757 !important;
+  box-shadow: none !important;
+}
+
+.moveable-rotation .moveable-control {
+  border-radius: 0 !important;
+}
+
+.moveable-control.moveable-origin {
+  display: none !important;
+}
+
+.moveable-gap,
+.moveable-guideline {
+  background: #575757 !important;
+}

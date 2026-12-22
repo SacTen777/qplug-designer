@@ -1,0 +1,212 @@
+-- ============================================================
+-- Plugin Info
+-- ============================================================
+PluginInfo = {
+  Name = "Atrium Controller",
+  Version = "1.0",
+  BuildVersion = "1.0",
+  Id = "c52237aa-92d5-442a-8ff4-7a70080eabd9",
+  Author = "QPlug Designer",
+  Manufacturer = "Demo",
+  Model = "AC-4",
+  Description = "Room controller demo: program level, loudspeaker delay and a safety limiter wired in the Schematic.",
+  ShowDebug = false
+}
+
+-- ============================================================
+-- Preload (constants, helper functions, tables, used by the reserved functions)
+-- ============================================================
+-- Atrium Controller - Preload Code
+-- Runs once before the reserved functions are called.
+
+MIN_LEVEL = -60
+
+function Clamp(v, lo, hi)
+  if v < lo then return lo end
+  if v > hi then return hi end
+  return v
+end
+
+function FormatDb(v)
+  if v <= MIN_LEVEL then return "-inf dB" end
+  return string.format("%+.1f dB", v)
+end
+
+function ZoneLabel()
+  local zone = Properties["Zone Name"].Value
+  return string.format("%s - %s input", zone, Properties["Input Mode"].Value)
+end
+
+-- ============================================================
+-- Pretty Name (GetPrettyName)
+-- ============================================================
+function GetPrettyName(props)
+  return "Atrium Audio"
+end
+
+-- ============================================================
+-- Plugin Color (GetColor)
+-- ============================================================
+function GetColor(props)
+  return { 47, 111, 237 }
+end
+
+-- ============================================================
+-- Properties (GetProperties)
+-- ============================================================
+function GetProperties()
+  local props = {}
+  table.insert(props, { Name = "Zone Name", Type = "string", Value = "Main Hall" })
+  table.insert(props, { Name = "Max Level", Type = "double", Min = -20, Max = 6, Value = 0 })
+  table.insert(props, { Name = "Input Mode", Type = "enum", Choices = { "Microphone", "Line" }, Value = "Line" })
+  table.insert(props, { Name = "Duck Music", Type = "boolean", Value = false })
+  return props
+end
+
+-- ============================================================
+-- RectifyProperties (dynamic property visibility)
+-- ============================================================
+function RectifyProperties(props)
+if props["Max Level"].Value < MIN_LEVEL then
+  props["Max Level"].Value = MIN_LEVEL
+end
+  return props
+end
+
+-- ============================================================
+-- Controls (GetControls)
+-- ============================================================
+function GetControls(props)
+  local ctrls = {}
+  table.insert(ctrls, { Name = "Level", ControlType = "Knob", Count = 1, ControlUnit = "dB", Min = -60, Max = 6, DefaultValue = -12, PinStyle = "Both" })
+  table.insert(ctrls, { Name = "Delay", ControlType = "Knob", Count = 1, ControlUnit = "Float", Min = 0, Max = 200, DefaultValue = 60, PinStyle = "Both" })
+  table.insert(ctrls, { Name = "Mute", ControlType = "Button", Count = 1, ButtonType = "Toggle", PinStyle = "Both" })
+  table.insert(ctrls, { Name = "Status", ControlType = "Indicator", Count = 1, IndicatorType = "Text" })
+  table.insert(ctrls, { Name = "Signal", ControlType = "Indicator", Count = 1, IndicatorType = "Led" })
+  table.insert(ctrls, { Name = "Limiter", ControlType = "Indicator", Count = 1, IndicatorType = "Led" })
+  table.insert(ctrls, { Name = "MaxLevel", ControlType = "Knob", Count = 1, ControlUnit = "dB", Min = -20, Max = 6, DefaultValue = 0, PinStyle = "None" })
+  table.insert(ctrls, { Name = "LimThreshold", ControlType = "Knob", Count = 1, ControlUnit = "dB", Min = -40, Max = 0, DefaultValue = -6, PinStyle = "None" })
+  table.insert(ctrls, { Name = "Reset", ControlType = "Button", Count = 1, ButtonType = "Trigger", PinStyle = "None" })
+  return ctrls
+end
+
+-- ============================================================
+-- Pages (GetPages)
+-- ============================================================
+local pagenames = { "Main", "Setup" }
+
+function GetPages(props)
+  local pages = {}
+  table.insert(pages, { name = "Main" })
+  table.insert(pages, { name = "Setup" })
+  return pages
+end
+
+-- ============================================================
+-- Layout (GetControlLayout)
+-- ============================================================
+function GetControlLayout(props)
+  local layout = {}
+  local graphics = {}
+
+  local CurrentPage = pagenames[props["page_index"].Value]
+  if CurrentPage == "Main" then
+    table.insert(graphics, { Type = "FramedRectangle", Position = { 0, 0 }, Size = { 460, 60 }, Color = { 180, 180, 180 }, Fill = { 15, 42, 74 }, CornerRadius = 0, StrokeColor = { 105, 105, 105 }, StrokeWidth = 0, ZOrder = 0 })
+    table.insert(graphics, { Type = "Header", Text = "Atrium Audio", Position = { 24, 8 }, Size = { 300, 26 }, Color = { 255, 255, 255 }, Font = "Roboto", FontSize = 19, FontStyle = "Bold", IsBold = true, HTextAlign = "Left", VTextAlign = "Center", ZOrder = 1 })
+    table.insert(graphics, { Type = "Label", Text = "Lecture hall - zone controller", Position = { 24, 36 }, Size = { 340, 16 }, Color = { 156, 195, 234 }, Font = "Roboto", FontSize = 11, FontStyle = "Regular", HTextAlign = "Left", VTextAlign = "Center", CornerRadius = 0, Margin = 0, Padding = 1, StrokeColor = { 105, 105, 105 }, StrokeWidth = 0, ZOrder = 2 })
+    table.insert(graphics, { Type = "GroupBox", Position = { 16, 76 }, Size = { 428, 160 }, Color = { 15, 42, 74 }, Font = "Roboto", FontSize = 12, FontStyle = "Regular", IsBold = true, HTextAlign = "Left", VTextAlign = "Top", CornerRadius = 4, Margin = 0, Padding = 1, StrokeColor = { 105, 105, 105 }, StrokeWidth = 1, ZOrder = 3 })
+    table.insert(graphics, { Type = "Label", Text = "Level", Position = { 32, 110 }, Size = { 80, 14 }, Color = { 75, 85, 99 }, Font = "Roboto", FontSize = 11, FontStyle = "Regular", HTextAlign = "Left", VTextAlign = "Center", CornerRadius = 0, Margin = 0, Padding = 1, StrokeColor = { 105, 105, 105 }, StrokeWidth = 0, ZOrder = 4 })
+    table.insert(graphics, { Type = "Label", Text = "Delay (ms)", Position = { 134, 110 }, Size = { 90, 14 }, Color = { 75, 85, 99 }, Font = "Roboto", FontSize = 11, FontStyle = "Regular", HTextAlign = "Left", VTextAlign = "Center", CornerRadius = 0, Margin = 0, Padding = 1, StrokeColor = { 105, 105, 105 }, StrokeWidth = 0, ZOrder = 5 })
+    table.insert(graphics, { Type = "GroupBox", Position = { 16, 250 }, Size = { 428, 100 }, Color = { 15, 42, 74 }, Font = "Roboto", FontSize = 12, FontStyle = "Regular", IsBold = true, HTextAlign = "Left", VTextAlign = "Top", CornerRadius = 4, Margin = 0, Padding = 1, StrokeColor = { 105, 105, 105 }, StrokeWidth = 1, ZOrder = 6 })
+    table.insert(graphics, { Type = "Label", Text = "Status", Position = { 32, 288 }, Size = { 60, 14 }, Color = { 75, 85, 99 }, Font = "Roboto", FontSize = 11, FontStyle = "Regular", HTextAlign = "Left", VTextAlign = "Center", CornerRadius = 0, Margin = 0, Padding = 1, StrokeColor = { 105, 105, 105 }, StrokeWidth = 0, ZOrder = 7 })
+    table.insert(graphics, { Type = "Label", Text = "Signal", Position = { 32, 320 }, Size = { 60, 14 }, Color = { 75, 85, 99 }, Font = "Roboto", FontSize = 11, FontStyle = "Regular", HTextAlign = "Left", VTextAlign = "Center", CornerRadius = 0, Margin = 0, Padding = 1, StrokeColor = { 105, 105, 105 }, StrokeWidth = 0, ZOrder = 8 })
+    table.insert(graphics, { Type = "Label", Text = "Limiter", Position = { 236, 320 }, Size = { 60, 14 }, Color = { 75, 85, 99 }, Font = "Roboto", FontSize = 11, FontStyle = "Regular", HTextAlign = "Left", VTextAlign = "Center", CornerRadius = 0, Margin = 0, Padding = 1, StrokeColor = { 105, 105, 105 }, StrokeWidth = 0, ZOrder = 9 })
+    table.insert(graphics, { Type = "Label", Text = "QPlug Designer demo  -  built from a .qproj project", Position = { 16, 364 }, Size = { 428, 14 }, Color = { 156, 163, 175 }, Font = "Roboto", FontSize = 10, FontStyle = "Regular", HTextAlign = "Center", VTextAlign = "Center", CornerRadius = 0, Margin = 0, Padding = 1, StrokeColor = { 105, 105, 105 }, StrokeWidth = 0, ZOrder = 10 })
+    table.insert(graphics, { Type = "Label", Text = "Program", Position = { 30, 86 }, Size = { 140, 16 }, Color = { 15, 42, 74 }, Font = "Roboto", FontSize = 12, FontStyle = "Regular", IsBold = true, HTextAlign = "Left", VTextAlign = "Center", CornerRadius = 0, Margin = 0, Padding = 1, StrokeColor = { 105, 105, 105 }, StrokeWidth = 0, ZOrder = 17 })
+    table.insert(graphics, { Type = "Label", Text = "Zone status", Position = { 30, 260 }, Size = { 140, 16 }, Color = { 15, 42, 74 }, Font = "Roboto", FontSize = 12, FontStyle = "Regular", IsBold = true, HTextAlign = "Left", VTextAlign = "Center", CornerRadius = 0, Margin = 0, Padding = 1, StrokeColor = { 105, 105, 105 }, StrokeWidth = 0, ZOrder = 18 })
+    layout["Level"] = { PrettyName = "Program~Level", Style = "Knob", Color = { 47, 111, 237 }, FontSize = 12, Font = "Roboto", FontStyle = "Regular", HTextAlign = "Center", VTextAlign = "Center", Margin = 0, Padding = 1, StrokeColor = { 105, 105, 105 }, StrokeWidth = 1, Legend = "Level", ZOrder = 11, Position = { 32, 128 }, Size = { 72, 72 } }
+    layout["Mute"] = { PrettyName = "Program~Mute", Style = "Button", Color = { 185, 28, 28 }, TextColor = { 255, 255, 255 }, FontSize = 12, Font = "Roboto", FontStyle = "Regular", HTextAlign = "Center", VTextAlign = "Center", Margin = 0, Padding = 1, CornerRadius = 3, StrokeColor = { 105, 105, 105 }, StrokeWidth = 1, Legend = "Mute", ButtonStyle = "Toggle", ButtonVisualStyle = "Gloss", ZOrder = 13, Position = { 252, 146 }, Size = { 92, 36 } }
+    layout["Status"] = { PrettyName = "Zone~Status", Style = "Text", Color = { 229, 231, 235 }, TextColor = { 17, 24, 39 }, FontSize = 12, Font = "Roboto", FontStyle = "Regular", HTextAlign = "Center", VTextAlign = "Center", Margin = 0, Padding = 1, StrokeColor = { 105, 105, 105 }, StrokeWidth = 1, ZOrder = 14, Position = { 100, 282 }, Size = { 320, 28 } }
+    layout["Signal"] = { PrettyName = "Zone~Signal", Style = "Led", Color = { 34, 197, 94 }, FontSize = 12, Font = "Roboto", FontStyle = "Regular", HTextAlign = "Center", VTextAlign = "Center", Margin = 0, Padding = 1, StrokeColor = { 105, 105, 105 }, StrokeWidth = 1, ZOrder = 15, Position = { 100, 314 }, Size = { 24, 24 } }
+    layout["Limiter"] = { PrettyName = "Zone~Limiter", Style = "Led", Color = { 245, 158, 11 }, FontSize = 12, Font = "Roboto", FontStyle = "Regular", HTextAlign = "Center", VTextAlign = "Center", Margin = 0, Padding = 1, StrokeColor = { 105, 105, 105 }, StrokeWidth = 1, ZOrder = 16, Position = { 304, 314 }, Size = { 24, 24 } }
+    layout["Delay"] = { PrettyName = "Program~DelayMs", Style = "Knob", Color = { 47, 111, 237 }, FontSize = 12, Font = "Roboto", FontStyle = "Regular", HTextAlign = "Center", VTextAlign = "Center", Margin = 0, Padding = 1, StrokeColor = { 105, 105, 105 }, StrokeWidth = 1, Legend = "Delay", ZOrder = 12, Position = { 134, 128 }, Size = { 72, 72 } }
+  elseif CurrentPage == "Setup" then
+    table.insert(graphics, { Type = "FramedRectangle", Position = { 0, 0 }, Size = { 460, 6 }, Color = { 180, 180, 180 }, Fill = { 47, 111, 237 }, CornerRadius = 0, StrokeColor = { 105, 105, 105 }, StrokeWidth = 0, ZOrder = 0 })
+    table.insert(graphics, { Type = "Header", Text = "Setup", Position = { 24, 20 }, Size = { 300, 26 }, Color = { 15, 42, 74 }, Font = "Roboto", FontSize = 19, FontStyle = "Bold", IsBold = true, HTextAlign = "Left", VTextAlign = "Center", ZOrder = 1 })
+    table.insert(graphics, { Type = "Label", Text = "Limits stored in the project - change them in the Properties pane.", Position = { 24, 48 }, Size = { 412, 16 }, Color = { 107, 114, 128 }, Font = "Roboto", FontSize = 11, FontStyle = "Regular", HTextAlign = "Left", VTextAlign = "Center", CornerRadius = 0, Margin = 0, Padding = 1, StrokeColor = { 105, 105, 105 }, StrokeWidth = 0, ZOrder = 2 })
+    table.insert(graphics, { Type = "GroupBox", Position = { 16, 80 }, Size = { 428, 160 }, Color = { 15, 42, 74 }, Font = "Roboto", FontSize = 12, FontStyle = "Regular", IsBold = true, HTextAlign = "Left", VTextAlign = "Top", CornerRadius = 4, Margin = 0, Padding = 1, StrokeColor = { 105, 105, 105 }, StrokeWidth = 1, ZOrder = 3 })
+    table.insert(graphics, { Type = "Label", Text = "Max level (dB)", Position = { 32, 114 }, Size = { 110, 14 }, Color = { 75, 85, 99 }, Font = "Roboto", FontSize = 11, FontStyle = "Regular", HTextAlign = "Left", VTextAlign = "Center", CornerRadius = 0, Margin = 0, Padding = 1, StrokeColor = { 105, 105, 105 }, StrokeWidth = 0, ZOrder = 4 })
+    table.insert(graphics, { Type = "Label", Text = "Limiter threshold (dB)", Position = { 164, 114 }, Size = { 150, 14 }, Color = { 75, 85, 99 }, Font = "Roboto", FontSize = 11, FontStyle = "Regular", HTextAlign = "Left", VTextAlign = "Center", CornerRadius = 0, Margin = 0, Padding = 1, StrokeColor = { 105, 105, 105 }, StrokeWidth = 0, ZOrder = 5 })
+    table.insert(graphics, { Type = "Label", Text = "Reset", Position = { 308, 114 }, Size = { 80, 14 }, Color = { 75, 85, 99 }, Font = "Roboto", FontSize = 11, FontStyle = "Regular", HTextAlign = "Left", VTextAlign = "Center", CornerRadius = 0, Margin = 0, Padding = 1, StrokeColor = { 105, 105, 105 }, StrokeWidth = 0, ZOrder = 6 })
+    table.insert(graphics, { Type = "Label", Text = "Limits", Position = { 30, 90 }, Size = { 140, 16 }, Color = { 15, 42, 74 }, Font = "Roboto", FontSize = 12, FontStyle = "Regular", IsBold = true, HTextAlign = "Left", VTextAlign = "Center", CornerRadius = 0, Margin = 0, Padding = 1, StrokeColor = { 105, 105, 105 }, StrokeWidth = 0, ZOrder = 10 })
+    layout["MaxLevel"] = { PrettyName = "Limits~MaxLevel", Style = "Knob", Color = { 47, 111, 237 }, FontSize = 12, Font = "Roboto", FontStyle = "Regular", HTextAlign = "Center", VTextAlign = "Center", Margin = 0, Padding = 1, StrokeColor = { 105, 105, 105 }, StrokeWidth = 1, Legend = "Max", ZOrder = 7, Position = { 32, 132 }, Size = { 76, 76 } }
+    layout["LimThreshold"] = { PrettyName = "Limits~LimThreshold", Style = "Knob", Color = { 47, 111, 237 }, FontSize = 12, Font = "Roboto", FontStyle = "Regular", HTextAlign = "Center", VTextAlign = "Center", Margin = 0, Padding = 1, StrokeColor = { 105, 105, 105 }, StrokeWidth = 1, Legend = "Limit", ZOrder = 8, Position = { 164, 132 }, Size = { 76, 76 } }
+    layout["Reset"] = { PrettyName = "Limits~Reset", Style = "Button", Color = { 255, 255, 255 }, FontSize = 12, Font = "Roboto", FontStyle = "Regular", HTextAlign = "Center", VTextAlign = "Center", Margin = 0, Padding = 1, CornerRadius = 3, StrokeColor = { 105, 105, 105 }, StrokeWidth = 1, Legend = "Reset", ButtonStyle = "Trigger", ButtonVisualStyle = "Gloss", ZOrder = 9, Position = { 308, 150 }, Size = { 92, 36 } }
+  end
+
+  return layout, graphics
+end
+
+-- ============================================================
+-- Pins (GetPins)
+-- ============================================================
+function GetPins(props)
+  local pins = {}
+  table.insert(pins, { Name = "Audio In", Direction = "input", Domain = "audio" })
+  table.insert(pins, { Name = "Audio Out", Direction = "output", Domain = "audio" })
+  table.insert(pins, { Name = "Zone Status", Direction = "output", Domain = "serial" })
+  return pins
+end
+
+-- ============================================================
+-- Embedded Components (GetComponents)
+-- ============================================================
+function GetComponents(props)
+  local components = {}
+  table.insert(components, { Name = "Input Gain", Type = "gain", Properties = { ["max_gain"] = 20, ["min_gain"] = -100, ["enable_stepper"] = false, ["step_mode"] = 0, ["num_steps"] = 8, ["multi_channel_type"] = 1, ["multi_channel_count"] = 8 } })
+  table.insert(components, { Name = "Loudspeaker Delay", Type = "delay", Properties = { ["n_taps"] = 1, ["max_delay"] = 0.5, ["delay_type"] = 0, ["linear_tap_gain"] = 0, ["distance_ctrls"] = false, ["multi_channel_type"] = 1, ["multi_channel_count"] = 8 } })
+  table.insert(components, { Name = "Safety Limiter", Type = "limiter_peak", Properties = { ["b_has_sidechain"] = false, ["detector_time"] = 0.005, ["bypass_mode"] = 0, ["multi_channel_type"] = 1, ["multi_channel_count"] = 8 } })
+  return components
+end
+
+-- ============================================================
+-- Wiring (GetWiring)
+-- ============================================================
+function GetWiring(props)
+  local wiring = {}
+  table.insert(wiring, { "Input Gain Output", "Loudspeaker Delay Input" })
+  table.insert(wiring, { "Loudspeaker Delay Tap 1 Channel 1", "Safety Limiter Input" })
+  table.insert(wiring, { "Safety Limiter Output", "Audio Out" })
+  table.insert(wiring, { "Audio In", "Input Gain Input" })
+  return wiring
+end
+
+-- ============================================================
+-- Runtime logic (Lua)
+-- ============================================================
+if Controls then
+-- ===== Script: main.lua =====
+-- Atrium Controller - runtime logic
+-- Controls.<Name> is the plugin's control table inside Q-SYS Designer.
+
+local function refresh()
+  local muted = Controls.Mute.Boolean
+  local level = Controls.Level.Value
+
+  Controls.Status.String   = muted and "Muted" or FormatDb(level)
+  Controls.Signal.Boolean  = (not muted) and level > -50
+  Controls.Limiter.Boolean = level > Properties["Max Level"].Value
+end
+
+Controls.Level.EventHandler = function(ctl)
+  ctl.Value = Clamp(ctl.Value, MIN_LEVEL, Properties["Max Level"].Value)
+  refresh()
+end
+
+Controls.Mute.EventHandler = function(ctl)
+  refresh()
+end
+
+Controls.Status.String = ZoneLabel()
+refresh()
+end

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Loading</title>
+    <style>
+        html, body {
+            -webkit-user-drag: none !important;
+            -webkit-user-select: none !important;
+            -webkit-app-region: drag;
+            background-color: #00000000;
+        }
+        body {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #13131300;
+            
+        }
+
+        .loading-text {
+            margin-bottom: 10px;
+            color: #969696;
+            font-family: Arial, sans-serif;
+            font-size: 12px;
+            text-align: center;
+        }
+
+        .loading-container {
+            width: 254px;
+            max-width: 600px;
+            height: 12px;
+            background-color: #311800;
+            background-color: #e5e5f7;
+            border-radius: 0px;
+            overflow: hidden;
+            box-shadow: 0 0px 2px #00000070;
+            border-radius: 10px;
+            outline: solid 2px #c5c5c54d;
+            outline-offset: 2px;
+        }
+
+        .loading-bar {
+            width: 100%;
+            height: 100%;
+            box-shadow: inset 0 0 5px #000000;
+        }
+
+        #background {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #131313;
+            z-index: -1;
+            border-radius: 10px;
+            outline: solid 1px #a5a5a54d;
+            outline-offset: -1px;
+        }
+    </style>
+</head>
+<body>
+    <div class="loading-text" id="loading-text"></div>
+    <div class="loading-container">
+        <div class="loading-bar" id="loadingBar"></div>
+    </div>
+    <div id="background"></div>
+
+    <script>
+        var loadingBar = document.getElementById('loadingBar');
+        loadingBar.style.backgroundImage = `
+            repeating-linear-gradient( 45deg, #363636, #0c0c0c 10px, #cfcfcf 10px, #cfcfcf 20px )
+        `;
+        loadingBar.style.backgroundPosition = `50px 0px`;
+        let offset = 0;
+        const speed = 1.5; // pixels per frame
+
+        function updatePattern() {
+            offset += speed;
+            if (offset <= -47.5) { // Reset offset seamlessly
+                offset = 0;
+            }
+            loadingBar.style.backgroundPosition = `${offset}px 0`;
+            requestAnimationFrame(updatePattern);
+        }
+        updatePattern();
+
+
+        function setLoadingText(text) {
+            document.getElementById('loading-text').innerHTML = `${text}` || '';
+        }
+        //setLoadingText("Loading Data");
+    </script>
+</body>
+</html>

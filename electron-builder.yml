@@ -1,0 +1,50 @@
+# electron-builder configuration – Windows release builds (NSIS installer + portable zip)
+# Docs: https://www.electron.build/configuration/configuration
+appId: de.isaakmatten.qplug-designer
+productName: QPlug Designer
+copyright: Copyright © 2026 Isaak Matten
+
+directories:
+  output: dist
+
+# Files that go into the app (app.asar). README / examples / dev files stay out.
+files:
+  - index.js
+  - index.html
+  - index.css
+  - config.json
+  - IMG/**/*
+  - MODULES/**/*
+  - "!**/__pycache__/**"
+
+# Executables cannot be started from inside an asar archive: MODULES/TOOLS (dotnet.exe,
+# plugin_tool.dll/.exe) is unpacked to resources/app.asar.unpacked – see unpackedPath() in index.js.
+asarUnpack:
+  - MODULES/TOOLS/**
+
+# licence / notice texts next to the installed .exe
+extraFiles:
+  - from: LICENSE
+    to: LICENSE.txt
+  - from: THIRD-PARTY-NOTICES.md
+    to: THIRD-PARTY-NOTICES.txt
+
+win:
+  icon: IMG/Icon/icon.ico
+  artifactName: QPlug-Designer-${version}-win-${arch}.${ext}
+  target:
+    - target: nsis
+      arch: [x64]
+    - target: zip
+      arch: [x64]
+
+nsis:
+  artifactName: QPlug-Designer-Setup-${version}.${ext}
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: QPlug Designer
+  uninstallDisplayName: QPlug Designer ${version}
+  deleteAppDataOnUninstall: false

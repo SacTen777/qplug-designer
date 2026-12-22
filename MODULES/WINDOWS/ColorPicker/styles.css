@@ -1,0 +1,96 @@
+
+html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden; 
+    background-color: #292929;
+    outline: 2px solid #666666;
+    outline-offset: -2px;
+    border-radius: 0px;
+    font-family: Arial;
+    user-select: none;
+}
+
+.pcr-app {
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    display: flex !important;
+    flex-direction: column;
+}
+
+.color-picker, .pcr-button, .pickr{
+    width: 0px !important;
+    height: 0px !important;
+    padding: 0px !important;
+}
+.pcr-app .pcr-selection {
+    flex-grow: 1;
+}
+
+
+.pcr-app{
+    max-width: 1000px !important;
+    height: 100px !important;
+    background: #ffffff00 !important;
+}
+
+.pcr-interaction{
+    
+    max-width: 1000px !important;
+}
+
+.pcr-result{
+    cursor: text !important;
+    background: #111111 !important;
+    color: #ffffff !important;
+    border: none !important;
+    border-radius: 0px !important;
+    
+}
+
+.pcr-result::selection{
+    background: #c2c2c2 !important;
+    color: #1a1a1a !important;
+}
+
+.pcr-result:focus{
+    box-shadow: none !important;
+    background: #272727 !important;
+}
+
+.pcr-picker{
+    border: none !important;
+    outline: 2px solid #9c9c9c !important;
+    outline-offset: -2px !important;
+}
+
+.pcr-palette, .pcr-slider, .pcr-result{
+    outline: 2px solid #1b1b1b !important;
+}
+
+.pcr-palette{
+    border-radius: 0px !important;
+}
+
+
+
+
+.pcr-save {
+    padding: 5px;
+    background-color: #161616 !important;
+    border: none;
+    border-radius: 0px;
+    color: #cacaca !important;
+    font-size: 14px;
+    outline: none;
+    border: 2px solid #727272;
+    font-weight: 700 !important;
+}
+
+.pcr-save:focus {
+    box-shadow: none !important;
+    background-color: #161616 !important;
+    outline: none !important;
+}

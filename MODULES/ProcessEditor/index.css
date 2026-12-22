@@ -1,0 +1,169 @@
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: #1f1f1f;
+  color: #c9c9c9;
+  font-family: 'Segoe UI', Tahoma, sans-serif;
+  font-size: 12px;
+  overflow: hidden;
+}
+
+body {
+  display: flex;
+  flex-direction: row;
+}
+
+/* ---------- left sidebar: component list ---------- */
+#sidebar {
+  width: 250px;
+  flex: 0 0 250px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: #1a1a1a;
+  border-right: 1px solid #333;
+}
+
+#sideHead {
+  color: #7aa7ff;
+  font-size: 11px;
+  letter-spacing: .3px;
+  padding: 7px 10px 4px 10px;
+}
+
+#sideSearch {
+  padding: 0 8px 6px 8px;
+}
+
+#sideSearch input {
+  width: 100%;
+  box-sizing: border-box;
+  background: #242424;
+  border: 1px solid #383838;
+  border-radius: 2px;
+  color: #e0e0e0;
+  font-size: 11px;
+  padding: 3px 6px;
+  outline: none;
+}
+
+#sideSearch input:focus { border-color: #4a6a9a; }
+
+#compList {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-bottom: 8px;
+}
+
+.comp-cat {
+  color: #7aa7ff;
+  font-size: 10px;
+  letter-spacing: .4px;
+  text-transform: uppercase;
+  padding: 8px 10px 3px 10px;
+  opacity: .85;
+}
+
+.comp-item {
+  padding: 3px 10px;
+  font-size: 11.5px;
+  color: #c9c9c9;
+  cursor: context-menu;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-left: 2px solid transparent;
+}
+
+.comp-item:hover {
+  background: #262626;
+  border-left-color: #7aa7ff;
+  color: #ffffff;
+}
+
+.comp-item:active { background: #2e2e2e; }
+
+.comp-empty {
+  padding: 8px 10px;
+  color: #777;
+  font-size: 11px;
+}
+
+/* ---------- main area ---------- */
+#main {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+#canvasHost {
+  flex: 1 1 auto;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+  background: #1f1f1f;
+}
+
+#graphcanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  outline: none;
+}
+
+/* ---------- zoom controls (same design as the Graphic Editor) ---------- */
+.zoom-controls {
+  position: absolute;
+  top: 0px;
+  right: 0px;
+  transform: translateX(-10px) translateY(10px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background-color: rgba(0, 0, 0, 0.582);
+  padding: 5px 5px;
+  border-radius: 5px;
+  gap: 8px;
+  z-index: 1000;
+  opacity: .8;
+}
+
+.zoom-controls:hover { opacity: 1; }
+
+#zoom-in { background-image: url(../../IMG/Zoom/zoom-in.png); }
+#zoom-out { background-image: url(../../IMG/Zoom/zoom-out.png); }
+#zoom-center { background-image: url(../../IMG/Zoom/center.png); }
+
+.zoom-btn {
+  width: 30px;
+  height: 30px;
+  border: none;
+  background-color: #2b2b2b;
+  border-radius: 5px;
+  color: #adadad;
+  cursor: context-menu;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background-repeat: no-repeat;
+  background-position: center center;
+  background-size: 60% 60%;
+}
+
+.zoom-btn:hover {
+  background-color: #4e4e4e;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  outline: 1px solid #ffffff6c;
+  outline-offset: -1px;
+}
+
+.divider {
+  width: 24px;
+  height: 1px;
+  background-color: rgba(255, 255, 255, 0.384);
+}

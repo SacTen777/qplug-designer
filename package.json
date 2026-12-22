@@ -1,0 +1,22 @@
+{
+  "name": "qplug-designer",
+  "version": "1.0.0",
+  "description": "Visual designer and developer for Q-SYS Designer plugins (.qplug / .qplugx2)",
+  "main": "index.js",
+  "scripts": {
+    "start": "electron .",
+    "pack": "electron-builder --dir",
+    "dist": "electron-builder --win --publish never"
+  },
+  "dependencies": {
+    "codemirror": "^5.65.21",
+    "luaparse": "^0.3.1"
+  },
+  "devDependencies": {
+    "electron": "^31.0.0",
+    "electron-builder": "^26.18.0"
+  },
+  "author": "Isaak Matten",
+  "license": "MIT",
+  "private": false
+}

@@ -1,0 +1,19 @@
+/* base.css – UI labels/buttons are not selectable; inputs and code areas stay selectable */
+body {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+input,
+textarea,
+select,
+option,
+[contenteditable="true"],
+.selectable,
+.CodeMirror,
+.CodeMirror *,
+.CodeMirror-hints,
+.CodeMirror-hints * {
+  user-select: text;
+  -webkit-user-select: text;
+}

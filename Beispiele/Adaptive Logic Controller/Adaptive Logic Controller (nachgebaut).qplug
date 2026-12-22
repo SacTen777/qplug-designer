@@ -1,0 +1,633 @@
+-- ============================================================
+-- Plugin Info
+-- ============================================================
+PluginInfo = {
+  Name = "Adaptive Logic Controller",
+  Version = "0.5.3",
+  BuildVersion = "0.5.3",
+  Id = "9d4c2f81-6b7a-4e3f-9c1d-2a5e8b7f4d61",
+  Author = "Isaak Matten",
+  Description = "Trainable Boolean Logic",
+  ShowDebug = false
+}
+
+-- ============================================================
+-- Pretty Name (GetPrettyName)
+-- ============================================================
+function GetPrettyName(props)
+  return "Adaptive Logic Controller\nv0.5.3"
+end
+
+-- ============================================================
+-- Plugin Color (GetColor)
+-- ============================================================
+function GetColor(props)
+  return { 100, 95, 165 }
+end
+
+-- ============================================================
+-- Properties (GetProperties)
+-- ============================================================
+function GetProperties()
+  local props = {}
+  table.insert(props, { Name = "Inputs", Type = "integer", Min = 2, Max = 100, Value = 8 })
+  table.insert(props, { Name = "Outputs", Type = "integer", Min = 2, Max = 100, Value = 8 })
+  return props
+end
+
+-- ============================================================
+-- Controls (GetControls)
+-- ============================================================
+function GetControls(props)
+  local ctrls = {}
+  table.insert(ctrls, { Name = "MODELL", ControlType = "Text", Count = 1, DefaultValue = "{}", PinStyle = "Both", UserPin = true })
+  table.insert(ctrls, { Name = "ENTRY_COUNT", ControlType = "Text", Count = 1, PinStyle = "Output", UserPin = true })
+  table.insert(ctrls, { Name = "STATUS", ControlType = "Text", Count = 1, PinStyle = "Output", UserPin = true })
+  table.insert(ctrls, { Name = "STATUS_LED", ControlType = "Indicator", Count = 1, IndicatorType = "Led", PinStyle = "Output", UserPin = true })
+  table.insert(ctrls, { Name = "MAX_ChangingTime", ControlType = "Knob", Count = 1, ControlUnit = "Float", Min = 0, Max = 5, DefaultValue = 0.25, PinStyle = "Both", UserPin = true })
+  table.insert(ctrls, { Name = "SIMILARITY_MODE", ControlType = "Button", Count = 1, ButtonType = "Toggle", Icon = "Power", IconType = "Icon", DefaultValue = true, PinStyle = "Both", UserPin = true })
+  table.insert(ctrls, { Name = "MAX_DISTANCE", ControlType = "Knob", Count = 1, ControlUnit = "Integer", Min = 0, Max = 100, DefaultValue = 3, PinStyle = "Both", UserPin = true })
+  table.insert(ctrls, { Name = "TRAIN", ControlType = "Button", Count = 1, ButtonType = "Trigger", Icon = "Loop", IconType = "Icon", PinStyle = "Both", UserPin = true })
+  table.insert(ctrls, { Name = "DELETE_CURRENT", ControlType = "Button", Count = 1, ButtonType = "Trigger", Icon = "X", IconType = "Icon", PinStyle = "Both", UserPin = true })
+  table.insert(ctrls, { Name = "RESET_ALL", ControlType = "Button", Count = 1, ButtonType = "Trigger", PinStyle = "Both", UserPin = true })
+  table.insert(ctrls, { Name = "INPUT", ControlType = "Button", Count = props["Inputs"].Value, ButtonType = "Toggle", PinStyle = "Both", UserPin = true })
+  table.insert(ctrls, { Name = "OUTPUT", ControlType = "Button", Count = props["Outputs"].Value, ButtonType = "Toggle", PinStyle = "Both", UserPin = true })
+  table.insert(ctrls, { Name = "FILTER", ControlType = "Button", Count = props["Inputs"].Value, ButtonType = "Toggle", DefaultValue = true, PinStyle = "Both", UserPin = true })
+  return ctrls
+end
+
+-- ============================================================
+-- Pages (GetPages)
+-- ============================================================
+local pagenames = { "Page 1" }
+
+function GetPages(props)
+  local pages = {}
+  table.insert(pages, { name = "Page 1" })
+  return pages
+end
+
+-- ============================================================
+-- Layout (GetControlLayout)
+-- ============================================================
+function GetControlLayout(props)
+  local layout = {}
+  local graphics = {}
+
+  table.insert(graphics, { Type = "Text", Text = "Adaptive Logic Controller", Position = { 8, 5 }, Size = { 240, 28 }, FontSize = 20, Font = "Roboto", FontStyle = "Bold", Color = { 51, 51, 51 }, HTextAlign = "Left", VTextAlign = "Center", ZOrder = 13 })
+  table.insert(graphics, { Type = "Label", Text = "Match Status:", Position = { 8, 53 }, Size = { 80, 18 }, Color = { 0, 0, 0 }, Font = "Roboto", FontSize = 12, FontStyle = "Regular", HTextAlign = "Left", VTextAlign = "Center", CornerRadius = 0, Margin = 0, Padding = 1, StrokeColor = { 105, 105, 105 }, StrokeWidth = 0, ZOrder = 14 })
+  table.insert(graphics, { Type = "Label", Text = "Trained Logic:", Position = { 8, 81 }, Size = { 80, 18 }, Color = { 0, 0, 0 }, Font = "Roboto", FontSize = 12, FontStyle = "Regular", HTextAlign = "Left", VTextAlign = "Center", CornerRadius = 0, Margin = 0, Padding = 1, StrokeColor = { 105, 105, 105 }, StrokeWidth = 0, ZOrder = 15 })
+  table.insert(graphics, { Type = "Label", Text = "Throttling:", Position = { 8, 120 }, Size = { 80, 18 }, Color = { 0, 0, 0 }, Font = "Roboto", FontSize = 12, FontStyle = "Regular", HTextAlign = "Left", VTextAlign = "Center", CornerRadius = 0, Margin = 0, Padding = 1, StrokeColor = { 105, 105, 105 }, StrokeWidth = 0, ZOrder = 16 })
+  table.insert(graphics, { Type = "Label", Text = "Similarity:", Position = { 8, 148 }, Size = { 80, 18 }, Color = { 0, 0, 0 }, Font = "Roboto", FontSize = 12, FontStyle = "Regular", HTextAlign = "Left", VTextAlign = "Center", CornerRadius = 0, Margin = 0, Padding = 1, StrokeColor = { 105, 105, 105 }, StrokeWidth = 0, ZOrder = 17 })
+  table.insert(graphics, { Type = "Label", Text = "Distance:", Position = { 8, 176 }, Size = { 80, 18 }, Color = { 0, 0, 0 }, Font = "Roboto", FontSize = 12, FontStyle = "Regular", HTextAlign = "Left", VTextAlign = "Center", CornerRadius = 0, Margin = 0, Padding = 1, StrokeColor = { 105, 105, 105 }, StrokeWidth = 0, ZOrder = 18 })
+  table.insert(graphics, { Type = "Label", Text = "Actions:", Position = { 8, 214 }, Size = { 80, 18 }, Color = { 0, 0, 0 }, Font = "Roboto", FontSize = 12, FontStyle = "Regular", HTextAlign = "Left", VTextAlign = "Center", CornerRadius = 0, Margin = 0, Padding = 1, StrokeColor = { 105, 105, 105 }, StrokeWidth = 0, ZOrder = 19 })
+  table.insert(graphics, { Type = "Label", Text = "Inputs:", Position = { 8, 257 }, Size = { 50, 18 }, Color = { 0, 0, 0 }, Font = "Roboto", FontSize = 12, FontStyle = "Regular", HTextAlign = "Left", VTextAlign = "Center", CornerRadius = 0, Margin = 0, Padding = 1, StrokeColor = { 105, 105, 105 }, StrokeWidth = 0, ZOrder = 20 })
+  table.insert(graphics, { Type = "Label", Text = "Filters:", Position = { 71, 257 }, Size = { 50, 18 }, Color = { 0, 0, 0 }, Font = "Roboto", FontSize = 12, FontStyle = "Regular", HTextAlign = "Left", VTextAlign = "Center", CornerRadius = 0, Margin = 0, Padding = 1, StrokeColor = { 105, 105, 105 }, StrokeWidth = 0, ZOrder = 21 })
+  table.insert(graphics, { Type = "Label", Text = "Outputs:", Position = { 190, 257 }, Size = { 50, 18 }, Color = { 0, 0, 0 }, Font = "Roboto", FontSize = 12, FontStyle = "Regular", HTextAlign = "Left", VTextAlign = "Center", CornerRadius = 0, Margin = 0, Padding = 1, StrokeColor = { 105, 105, 105 }, StrokeWidth = 0, ZOrder = 22 })
+
+  layout["MODELL"] = { PrettyName = "Engine~Trained Logic", Style = "Text", Color = { 0, 0, 0 }, TextColor = { 255, 255, 255 }, FontSize = 8, Font = "Roboto Mono", FontStyle = "Regular", HTextAlign = "Center", VTextAlign = "Center", Margin = 2, Padding = 1, CornerRadius = 2, StrokeColor = { 105, 105, 105 }, StrokeWidth = 1, TextBoxStyle = "Normal", ZOrder = 0, Position = { 90, 78 }, Size = { 60, 24 } }
+  layout["ENTRY_COUNT"] = { PrettyName = "Engine~Entry Count", Style = "Text", Color = { 100, 100, 100 }, TextColor = { 255, 255, 255 }, FontSize = 10, Font = "Roboto", FontStyle = "Regular", HTextAlign = "Center", VTextAlign = "Center", IsReadOnly = true, Margin = 2, Padding = 1, CornerRadius = 2, StrokeColor = { 105, 105, 105 }, StrokeWidth = 1, TextBoxStyle = "Normal", ZOrder = 1, Position = { 150, 78 }, Size = { 50, 24 } }
+  layout["STATUS"] = { PrettyName = "Engine~Match Status", Style = "Text", Color = { 100, 100, 100 }, TextColor = { 255, 255, 255 }, FontSize = 9, Font = "Roboto", FontStyle = "Regular", HTextAlign = "Center", VTextAlign = "Center", IsReadOnly = true, Margin = 2, Padding = 1, CornerRadius = 2, StrokeColor = { 105, 105, 105 }, StrokeWidth = 1, TextBoxStyle = "Normal", ZOrder = 2, Position = { 90, 50 }, Size = { 140, 24 } }
+  layout["STATUS_LED"] = { PrettyName = "Engine~Match LED", Style = "Indicator", FontSize = 12, Font = "Roboto", FontStyle = "Regular", HTextAlign = "Center", VTextAlign = "Center", Margin = 0, Padding = 1, StrokeColor = { 105, 105, 105 }, StrokeWidth = 1, IndicatorType = "Led", ZOrder = 3, Position = { 232, 53 }, Size = { 18, 18 } }
+  layout["MAX_ChangingTime"] = { PrettyName = "Settings~Max Time per Changes", Style = "Fader None", Color = { 100, 100, 100 }, FontSize = 12, Font = "Roboto", FontStyle = "Regular", HTextAlign = "Center", VTextAlign = "Center", Margin = 2, Padding = 1, CornerRadius = 2, StrokeColor = { 105, 105, 105 }, StrokeWidth = 1, ShowTextbox = true, ZOrder = 4, Position = { 90, 117 }, Size = { 154, 24 } }
+  layout["SIMILARITY_MODE"] = { PrettyName = "Settings~Similarity Mode", Style = "Button", FontSize = 12, Font = "Roboto", FontStyle = "Regular", HTextAlign = "Center", VTextAlign = "Center", Margin = 2, Padding = 1, CornerRadius = 2, StrokeColor = { 105, 105, 105 }, StrokeWidth = 1, ButtonStyle = "Toggle", ButtonVisualStyle = "Gloss", IconColor = { 0, 0, 0 }, ZOrder = 5, Position = { 90, 145 }, Size = { 50, 24 } }
+  layout["MAX_DISTANCE"] = { PrettyName = "Settings~Max Distance", Style = "Fader None", Color = { 100, 100, 100 }, FontSize = 12, Font = "Roboto", FontStyle = "Regular", HTextAlign = "Center", VTextAlign = "Center", Margin = 2, Padding = 1, CornerRadius = 2, StrokeColor = { 105, 105, 105 }, StrokeWidth = 1, ShowTextbox = true, ZOrder = 6, Position = { 90, 173 }, Size = { 154, 24 } }
+  layout["TRAIN"] = { PrettyName = "Aktions~Train Logic", Style = "Button", Color = { 1, 196, 1 }, FontSize = 14, Font = "Roboto", FontStyle = "Regular", HTextAlign = "Center", VTextAlign = "Center", Margin = 2, Padding = 1, CornerRadius = 2, StrokeColor = { 105, 105, 105 }, StrokeWidth = 1, Legend = "Train", ButtonStyle = "Trigger", ButtonVisualStyle = "Gloss", IconColor = { 255, 255, 255 }, ZOrder = 7, Position = { 90, 211 }, Size = { 70, 24 } }
+  layout["DELETE_CURRENT"] = { PrettyName = "Aktions~Delete Current", Style = "Button", Color = { 235, 40, 40 }, FontSize = 14, Font = "Roboto", FontStyle = "Regular", HTextAlign = "Center", VTextAlign = "Center", Margin = 2, Padding = 1, CornerRadius = 2, StrokeColor = { 105, 105, 105 }, StrokeWidth = 1, Legend = "Delete", ButtonStyle = "Trigger", ButtonVisualStyle = "Gloss", IconColor = { 255, 255, 255 }, ZOrder = 8, Position = { 170, 211 }, Size = { 70, 24 } }
+  layout["RESET_ALL"] = { PrettyName = "Engine~Reset Database", Style = "Button", Color = { 235, 40, 40 }, FontSize = 11, Font = "Roboto", FontStyle = "Regular", HTextAlign = "Center", VTextAlign = "Center", Margin = 2, Padding = 1, CornerRadius = 2, StrokeColor = { 105, 105, 105 }, StrokeWidth = 1, Legend = "Reset", ButtonStyle = "Trigger", ButtonVisualStyle = "Gloss", ZOrder = 9, Position = { 200, 78 }, Size = { 45, 24 } }
+  for i = 1, props["Inputs"].Value do
+    layout["INPUT " .. i] = {
+      PrettyName = "INPUT" .. "~ " .. i,
+      Style = "Button",
+      FontSize = 11,
+      Font = "Roboto",
+      FontStyle = "Regular",
+      HTextAlign = "Center",
+      VTextAlign = "Center",
+      Margin = 2,
+      Padding = 1,
+      CornerRadius = 2,
+      StrokeColor = { 105, 105, 105 },
+      StrokeWidth = 1,
+      ButtonStyle = "Toggle",
+      ButtonVisualStyle = "Gloss",
+      ZOrder = 10,
+      Legend = "IN " .. i,
+      Position = { 8, 279 + (i - 1) * 27 },
+      Size = { 56, 24 }
+    }
+  end
+  for i = 1, props["Outputs"].Value do
+    layout["OUTPUT " .. i] = {
+      PrettyName = "OUTPUT" .. "~ " .. i,
+      Style = "Button",
+      FontSize = 11,
+      Font = "Roboto",
+      FontStyle = "Regular",
+      HTextAlign = "Center",
+      VTextAlign = "Center",
+      Margin = 2,
+      Padding = 1,
+      CornerRadius = 2,
+      StrokeColor = { 105, 105, 105 },
+      StrokeWidth = 1,
+      ButtonStyle = "Toggle",
+      ButtonVisualStyle = "Gloss",
+      ZOrder = 11,
+      Legend = "OUT " .. i,
+      Position = { 190, 279 + (i - 1) * 27 },
+      Size = { 56, 24 }
+    }
+  end
+  for i = 1, props["Inputs"].Value do
+    layout["FILTER " .. i] = {
+      PrettyName = "FILTER" .. "~ " .. i,
+      Style = "Button",
+      Color = { 102, 181, 216 },
+      FontSize = 11,
+      Font = "Roboto",
+      FontStyle = "Regular",
+      HTextAlign = "Center",
+      VTextAlign = "Center",
+      Margin = 2,
+      Padding = 1,
+      CornerRadius = 2,
+      StrokeColor = { 105, 105, 105 },
+      StrokeWidth = 1,
+      ButtonStyle = "Toggle",
+      ButtonVisualStyle = "Gloss",
+      ZOrder = 12,
+      Legend = "F" .. i,
+      Position = { 70, 279 + (i - 1) * 27 },
+      Size = { 45, 24 }
+    }
+  end
+
+  return layout, graphics
+end
+
+-- ============================================================
+-- Runtime logic (Lua)
+-- ============================================================
+-- ===== Script: main.lua =====
+if Controls then
+
+  local json = require("json")
+
+
+  local DEFAULT_MAX_DIST = 2
+  local EPS  = 1e-9
+  local DASH = string.byte("-")
+
+  local N = #Controls.INPUT
+  local M = #Controls.OUTPUT
+
+
+  local db = nil
+  local isLocked, pendingKey = false, nil
+  local lastJson = "{}"
+  local lastDropped = 0
+  local modelInvalid = false
+  local activeMatch = nil
+
+  local function num(ctl, default)
+    if ctl == nil or ctl.Value == nil then return default end
+    return ctl.Value
+  end
+
+  local function setStatus(txt, state)
+    Controls.STATUS.String = txt
+    if Controls.STATUS_LED then
+      if state == true then
+        Controls.STATUS_LED.Boolean = true
+        Controls.STATUS_LED.Color = "#00CC00"
+      elseif state == false then
+        Controls.STATUS_LED.Boolean = true
+        Controls.STATUS_LED.Color = "#CC0000"
+      else
+        Controls.STATUS_LED.Boolean = true
+        Controls.STATUS_LED.Color = "#FFA500"
+      end
+    end
+  end
+
+  local function sameOut(a, b)
+    for i = 1, M do
+      if a[i] ~= b[i] then return false end
+    end
+    return true
+  end
+
+  local function updateCount()
+    local c = 0
+    for _ in pairs(db or {}) do c = c + 1 end
+    Controls.ENTRY_COUNT.String = tostring(c)
+  end
+
+  local function isBlank(s)
+    return s == nil or s:match("^%s*$") ~= nil
+  end
+
+  local function parseModel(s)
+    if isBlank(s) then return {}, 0 end
+    s = s:match("^%s*(.-)%s*$")
+    local ok, t = pcall(json.decode, s)
+    if not ok then return nil, tostring(t) end
+    if type(t) ~= "table" then return nil, "not a JSON object" end
+
+    local clean, dropped = {}, 0
+    for k, v in pairs(t) do
+      local good = false
+      if type(k) == "string" and k:match("^[01%-]+$") and type(v) == "table" then
+        local out = v.out
+        if out == nil then out = v end
+        if type(out) == "table" then
+          clean[k] = { out = out }
+          good = true
+        end
+      end
+      if not good then dropped = dropped + 1 end
+    end
+    return clean, dropped
+  end
+
+  local function loadDB()
+    if db then return db end
+    local s = Controls.MODELL.String
+    local t, info = parseModel(s)
+    if t then
+      db, modelInvalid, lastDropped = t, false, info
+      if info > 0 then
+        setStatus(string.format("MODEL LOADED - %d invalid entries ignored", info), nil)
+      end
+    else
+      db, modelInvalid, lastDropped = {}, true, 0
+      setStatus("MODEL INVALID (" .. tostring(info) .. ") - nothing will be overwritten", false)
+    end
+    lastJson = s or ""
+    return db
+  end
+  loadDB()
+
+  local function saveDB()
+    if modelInvalid then
+      setStatus("MODEL INVALID - not saved", false)
+      return false
+    end
+    local ok, s = pcall(json.encode, db)
+    if not ok then
+      setStatus("SAVE FAILED (encode): " .. tostring(s), false)
+      return false
+    end
+    if s == "[]" then s = "{}" end
+
+    lastJson = s
+    Controls.MODELL.String = s
+    local back = Controls.MODELL.String
+    updateCount()
+    if back ~= s then
+      lastJson = back
+      setStatus(string.format("SAVE FAILED - textbox holds %d of %d characters", #back, #s), false)
+      return false
+    end
+    return true
+  end
+
+  local function syncFromControl()
+    local s = Controls.MODELL.String
+    if s == lastJson then return false end
+
+    if isBlank(s) then
+      db, modelInvalid, lastDropped, lastJson = {}, false, 0, "{}"
+      Controls.MODELL.String = "{}"
+      updateCount()
+      setStatus("RESET", true)
+      return true
+    end
+
+    db = nil
+    loadDB()
+    updateCount()
+    if not modelInvalid and lastDropped == 0 then
+      setStatus("MODEL ADOPTED", true)
+    end
+    return true
+  end
+
+  local function getKey()
+    local p = {}
+    for i = 1, N do p[i] = Controls.INPUT[i].Boolean and "1" or "0" end
+    return table.concat(p)
+  end
+
+  local function getTrainingKey()
+    local p = {}
+    for i = 1, N do
+      local useInput = true
+      if Controls.FILTER and Controls.FILTER[i] then
+        useInput = Controls.FILTER[i].Boolean
+      end
+
+      if not useInput then
+        p[i] = "-"
+      else
+        p[i] = Controls.INPUT[i].Boolean and "1" or "0"
+      end
+    end
+    return table.concat(p)
+  end
+
+  local function distance(key, ekey)
+    local d = 0
+    for i = 1, #key do
+      local c = ekey:byte(i)
+      if c ~= DASH and c ~= key:byte(i) then
+        d = d + 1
+      end
+    end
+    return d
+  end
+
+  local function specificity(ekey)
+    local _, dashes = ekey:gsub("-", "")
+    return #ekey - dashes
+  end
+
+  local function covers(ekey, key)
+    if #ekey ~= #key then return false end
+    for i = 1, #key do
+      local c = ekey:byte(i)
+      if c ~= DASH and c ~= key:byte(i) then return false end
+    end
+    return true
+  end
+
+  local function findBest(key, maxDist)
+    local cands, bestD, bestS = {}, math.huge, -1
+    for k, e in pairs(db) do
+      if #k == #key then
+        local d = distance(key, k)
+        if d <= maxDist + EPS then
+          local s = specificity(k)
+          local sameD = math.abs(d - bestD) <= EPS
+          if d < bestD - EPS or (sameD and s > bestS) then
+            cands, bestD, bestS = { { key = k, e = e } }, d, s
+          elseif sameD and s == bestS then
+            cands[#cands + 1] = { key = k, e = e }
+          end
+        end
+      end
+    end
+    return cands, bestD
+  end
+
+  local function vote(cands)
+    local res = {}
+    for i = 1, M do
+      local isTrue = false
+      for _, c in ipairs(cands) do
+        if c.e.out[i] == true then
+          isTrue = true
+          break
+        end
+      end
+      res[i] = isTrue
+    end
+    return res
+  end
+
+  local function writeOutputs(vals)
+    for i = 1, M do
+      if vals[i] == false and Controls.OUTPUT[i].Boolean then
+        Controls.OUTPUT[i].Boolean = false
+      end
+    end
+    for i = 1, M do
+      if vals[i] == true and not Controls.OUTPUT[i].Boolean then
+        Controls.OUTPUT[i].Boolean = true
+      end
+    end
+  end
+
+  local function applyOutputs(key)
+    loadDB()
+    activeMatch = nil
+
+    local exact = db[key]
+    if exact then
+      writeOutputs(exact.out)
+      activeMatch = { key }
+      setStatus("EXACT", true)
+      return
+    end
+
+    local rules = findBest(key, 0)
+    if #rules > 0 then
+      writeOutputs(vote(rules))
+      activeMatch = {}
+      for _, r in ipairs(rules) do activeMatch[#activeMatch + 1] = r.key end
+      setStatus("RULE " .. rules[1].key, true)
+      return
+    end
+
+    if Controls.SIMILARITY_MODE.Boolean then
+      local near, d = findBest(key, num(Controls.MAX_DISTANCE, DEFAULT_MAX_DIST))
+      if #near > 0 then
+        writeOutputs(vote(near))
+        setStatus(string.format("SIMILAR (d=%.2f, %d Match)", d, #near), true)
+        return
+      end
+    end
+
+    setStatus("NO MATCH", false)
+  end
+
+  local function processChanges(key)
+    if isLocked then pendingKey = key; return end
+    isLocked, pendingKey = true, nil
+    applyOutputs(key)
+    Timer.CallAfter(function()
+      isLocked = false
+      if pendingKey then
+        local nk = pendingKey
+        pendingKey = nil
+        processChanges(nk)
+      end
+    end, math.max(num(Controls.MAX_ChangingTime, 0.1), 0.05))
+  end
+
+  local function findMergePartner(key)
+    local out = db[key].out
+    for k2, e2 in pairs(db) do
+      if k2 ~= key and #k2 == #key and sameOut(e2.out, out) then
+        local pos, diff = nil, 0
+        for i = 1, #key do
+          local a, b = key:byte(i), k2:byte(i)
+          if a ~= b then
+            if a == DASH or b == DASH then diff = 2; break end
+            diff = diff + 1
+            pos = i
+            if diff > 1 then break end
+          end
+        end
+        if diff == 1 then return k2, pos end
+      end
+    end
+    return nil
+  end
+
+  local function consolidate(key)
+    local cur, merges = key, 0
+    while true do
+      local k2, pos = findMergePartner(cur)
+      if not k2 then break end
+      local e1, e2 = db[cur], db[k2]
+      local merged = cur:sub(1, pos - 1) .. "-" .. cur:sub(pos + 1)
+      db[cur], db[k2] = nil, nil
+      db[merged] = { out = e1.out }
+      cur = merged
+      merges = merges + 1
+    end
+
+    if merges > 0 then
+      local rule = db[cur]
+      local remove = {}
+      for k, e in pairs(db) do
+        if k ~= cur and covers(cur, k) and sameOut(e.out, rule.out) then
+          remove[#remove + 1] = k
+        end
+      end
+      for _, k in ipairs(remove) do
+        db[k] = nil
+      end
+    end
+    return cur, merges
+  end
+
+  local function learn()
+    syncFromControl()
+    loadDB()
+    if modelInvalid then
+      setStatus("MODEL INVALID - Learning blocked (RESET_ALL or insert a valid model)", false)
+      return
+    end
+    local key = getTrainingKey()
+    local out = {}
+    for i = 1, M do out[i] = Controls.OUTPUT[i].Boolean end
+    local msg
+    local needConsolidate = false
+
+    local old = db[key]
+    if old then
+      if sameOut(old.out, out) then
+        msg = "LEARNED (confirmed)"
+      else
+        db[key] = { out = out }
+        msg = "LEARNED (overwritten!)"
+        needConsolidate = true
+      end
+    else
+      local cov, covS = nil, -1
+      for k, e in pairs(db) do
+        if covers(k, key) then
+          local s = specificity(k)
+          if s > covS then cov, covS = e, s end
+        end
+      end
+      if cov and sameOut(cov.out, out) then
+        msg = "LEARNED (covered by a rule)"
+      else
+        db[key] = { out = out }
+        msg = cov and "LEARNED (Exception to the Rule)" or "LEARNED"
+        needConsolidate = true
+      end
+    end
+
+    if needConsolidate then
+      local _, merges = consolidate(key)
+      if merges > 0 then msg = msg .. string.format(" + %d summarized", merges) end
+    end
+
+    activeMatch = nil
+    if saveDB() then setStatus(msg, true) end
+  end
+
+  Controls.TRAIN.EventHandler = learn
+
+  Controls.DELETE_CURRENT.EventHandler = function()
+    syncFromControl()
+    loadDB()
+    if modelInvalid then return end
+
+    local targets = {}
+    if activeMatch then
+      local cur = getKey()
+      for _, k in ipairs(activeMatch) do
+        if db[k] and covers(k, cur) then targets[#targets + 1] = k end
+      end
+    end
+
+    if #targets == 0 then
+      local key = getTrainingKey()
+      local target = db[key] and key or nil
+      if not target then
+        local rules = findBest(key, 0)
+        if #rules > 0 then target = rules[1].key end
+      end
+      if target then targets[1] = target end
+    end
+
+    if #targets > 0 then
+      for _, k in ipairs(targets) do db[k] = nil end
+      activeMatch = nil
+      if saveDB() then
+        if #targets == 1 then
+          setStatus("DELETED " .. targets[1], true)
+        else
+          setStatus(string.format("DELETED %d entries (%s)", #targets, table.concat(targets, ", ")), true)
+        end
+      end
+    else
+      setStatus("DO NOT DELETE ANYTHING", false)
+    end
+  end
+
+  local function onConditionChange()
+    processChanges(getKey())
+  end
+
+  for i = 1, N do
+    Controls.INPUT[i].EventHandler = onConditionChange
+  end
+
+  Controls.SIMILARITY_MODE.EventHandler = onConditionChange
+  Controls.MAX_DISTANCE.EventHandler    = onConditionChange
+
+  Controls.RESET_ALL.EventHandler = function()
+    db, modelInvalid, lastDropped = {}, false, 0
+    lastJson = "{}"
+    Controls.MODELL.String = "{}"
+    setStatus("RESET", true)
+    updateCount()
+  end
+
+  Controls.MODELL.EventHandler = function()
+    if syncFromControl() then onConditionChange() end
+  end
+
+
+  local pollTimer = Timer.New()
+  pollTimer.EventHandler = function()
+    if syncFromControl() then onConditionChange() end
+  end
+  pollTimer:Start(2)
+
+  --INIT
+  loadDB()
+  updateCount()
+  Timer.CallAfter(function()
+    syncFromControl()
+    onConditionChange()
+  end, 0.5)
+
+end

@@ -1,0 +1,27 @@
+/* scrollbar.css – scrollbar design taken from Crestron_Panel_Designer (module windows) */
+::-webkit-scrollbar {
+  width: 13px;
+  height: 13px;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: #7775;
+  border-radius: 3px;
+  border: outset 1px #0000009d;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(151, 151, 151, 0.438);
+}
+
+::-webkit-scrollbar-track {
+  background-color: #161616a1;
+}
+
+::-webkit-scrollbar-corner {
+  background-color: #161616d5;
+}
+
+::-webkit-scrollbar-track:hover {
+  background-color: #161616a1;
+}

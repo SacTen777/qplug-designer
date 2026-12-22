@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="../_NodeJs/scrollbar.css">
+  <link rel="stylesheet" href="../_NodeJs/base.css">
+  <link rel="stylesheet" href="litegraph.css">
+  <link rel="stylesheet" href="index.css">
+</head>
+<body>
+  <div id="sidebar">
+    <div id="sideHead">Components</div>
+    <div id="sideSearch"><input id="compSearch" type="text" placeholder="Search…" spellcheck="false"></div>
+    <div id="compList"></div>
+  </div>
+  <div id="main">
+    <div id="canvasHost">
+      <canvas id="graphcanvas"></canvas>
+      <div class="zoom-controls">
+        <div class="zoom-btn" id="zoom-in" onclick="zoomIn()" title="Zoom in"></div>
+        <div class="zoom-btn" id="zoom-out" onclick="zoomOut()" title="Zoom out"></div>
+        <div class="divider"></div>
+        <div class="zoom-btn" id="zoom-center" onclick="startView()" title="Center view"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="../_NodeJs/FrameBridge.js"></script>
+  <script src="litegraph.js"></script>
+  <script src="qsysComponents.js"></script>
+  <script src="qsysControlPins.js"></script>
+  <script src="createProcessEditor.js" defer></script>
+  <script src="../_NodeJs/noSpellcheck.js"></script>
+</body>
+</html>

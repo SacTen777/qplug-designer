@@ -1,0 +1,32 @@
+/* controls.css – shared form control styles (checkbox style ported from Crestron_Panel_Designer) */
+input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 15px;
+  height: 15px;
+  background-color: #3f3f3f;
+  border-radius: 4px;
+  cursor: context-menu;
+  margin: 0;
+  position: relative;
+  flex: 0 0 auto;
+  vertical-align: middle;
+}
+
+input[type="checkbox"]:hover { outline: 1px solid #555; outline-offset: 1px; }
+
+input[type="checkbox"]:checked { background-color: #4ca3af; }
+
+input[type="checkbox"]:checked::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 1px;
+  width: 5px;
+  height: 9px;
+  border: solid #ffffff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+input[type="checkbox"]:disabled { opacity: .45; cursor: default; }

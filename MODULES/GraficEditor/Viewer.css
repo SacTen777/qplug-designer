@@ -1,0 +1,83 @@
+/* Viewer.css – infinite viewer + panel canvas */
+/* InfiniteViewer injects "position: relative" on the container itself —
+   so we give it an explicit height instead of absolute positioning. */
+.viewer {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #131313;
+}
+
+.viewport {
+  position: absolute;
+  transform-origin: 0 0;
+}
+
+/* the plugin panel area (size = plugin Width/Height, grows with content) */
+.canvas {
+  background: #f0f0f1;
+  border: 1px solid #4a4a4a;
+  box-sizing: border-box;
+}
+
+.elements {
+  pointer-events: none;
+}
+
+.elements > * {
+  pointer-events: auto;
+}
+
+/* Q-SYS plugin window title bar – decorative, sits directly above the panel
+   (same look as a plugin window in Q-SYS Designer: steel blue bar, bold white
+   label "Name vVersion", dark close glyph on the right) */
+.qsys-titlebar {
+  position: absolute;
+  left: -0px;
+  right: -0px;
+  top: -28px;
+  height: 28px;
+  background: #4682b4;
+  color: #ffffff;
+  font-family: 'Segoe UI', Tahoma, sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  padding: 0 7px 0 8px;
+  box-sizing: border-box;
+  pointer-events: none;
+  user-select: none;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.qsys-title-text {
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.qsys-close {
+  position: relative;
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  margin-left: 10px;
+}
+
+.qsys-close::before,
+.qsys-close::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 5.5px;
+  width: 14px;
+  height: 3px;
+  border-radius: 1px;
+  background: #1c2b38;
+}
+
+.qsys-close::before { transform: rotate(45deg); }
+.qsys-close::after { transform: rotate(-45deg); }

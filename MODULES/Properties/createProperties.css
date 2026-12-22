@@ -1,0 +1,238 @@
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background: #1f1f1f;
+  color: #c9c9c9;
+  font-family: 'Segoe UI', Tahoma, sans-serif;
+  font-size: 12px;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 10px;
+  box-sizing: border-box;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.section { margin-bottom: 14px; }
+
+.section-title {
+  color: #7aa7ff;
+  font-size: 11px;
+  margin: 2px 0 6px 0;
+  letter-spacing: .3px;
+}
+
+.grid2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px 8px;
+}
+
+.grid2 label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11px;
+  color: #8a8a8a;
+}
+
+.grid2 label.wide { grid-column: 1 / -1; }
+
+.grid2 input[type="text"],
+.grid2 input[type="number"],
+.grid2 select,
+.grid2 textarea {
+  background: #161616;
+  border: 1px solid #383838;
+  border-radius: 2px;
+  color: #d6d6d6;
+  font-size: 12px;
+  padding: 3px 6px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.grid2 textarea { resize: vertical; font-family: Consolas, monospace; font-size: 11px; }
+
+.colorrow { display: flex; gap: 3px; }
+
+.swatch {
+  flex: 1;
+  height: 22px;
+  border: 1px solid #383838;
+  border-radius: 2px;
+  background: #242424;
+  cursor: context-menu;
+}
+
+.mini {
+  width: 22px;
+  background: #242424;
+  border: 1px solid #383838;
+  border-radius: 2px;
+  color: #c9c9c9;
+  cursor: context-menu;
+}
+
+.mini-btn {
+  margin-top: 4px;
+  background: #242424;
+  border: 1px solid #383838;
+  border-radius: 2px;
+  color: #c9c9c9;
+  font-size: 11px;
+  padding: 3px 8px;
+  cursor: context-menu;
+}
+
+.mini-btn:hover { background: #2e2e2e; }
+
+#pinTable, #compTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+
+#pinTable td, #compTable td { padding: 2px 2px; }
+
+#pinTable input, #pinTable select, #compTable input {
+  width: 100%;
+  box-sizing: border-box;
+  background: #161616;
+  border: 1px solid #383838;
+  border-radius: 2px;
+  color: #d6d6d6;
+  font-size: 11px;
+  padding: 2px 4px;
+}
+
+#propTable tbody tr.sel { background: #2a2a2a; }
+
+#propDetail { margin-top: 6px; padding-top: 4px; border-top: 1px solid #333; }
+
+textarea#i-Wiring, textarea#i-Rectify {
+  width: 100%;
+  box-sizing: border-box;
+  background: #161616;
+  border: 1px solid #383838;
+  border-radius: 2px;
+  color: #d6d6d6;
+  font-family: Consolas, monospace;
+  font-size: 11px;
+  padding: 3px 6px;
+  resize: vertical;
+}
+
+.grid2 input:focus { outline: 1px solid #555; }
+
+.idrow { display: flex; gap: 3px; }
+.idrow input { flex: 1; }
+.idrow button {
+  background: #242424;
+  border: 1px solid #383838;
+  border-radius: 2px;
+  color: #c9c9c9;
+  cursor: context-menu;
+  width: 24px;
+}
+
+.grid2 label.check {
+  flex-direction: row;
+  align-items: center;
+  gap: 5px;
+  color: #c9c9c9;
+}
+
+#propTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+
+#propTable th {
+  text-align: left;
+  color: #777;
+  font-weight: normal;
+  padding: 2px 4px;
+  border-bottom: 1px solid #333;
+}
+
+#propTable td { padding: 2px 4px; }
+
+#propTable input[type="text"],
+#propTable input[type="number"],
+#propTable select {
+  width: 100%;
+  box-sizing: border-box;
+  background: #161616;
+  border: 1px solid #383838;
+  border-radius: 2px;
+  color: #d6d6d6;
+  font-size: 11px;
+  padding: 2px 4px;
+}
+
+.empty-hint { color: #666; font-size: 11px; }
+
+/* "+ Add property" row (same pattern as the Pins section) */
+.add-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.add-row select {
+  width: 110px;
+  background: #161616;
+  border: 1px solid #383838;
+  border-radius: 2px;
+  color: #d6d6d6;
+  font-size: 11px;
+  padding: 3px 4px;
+}
+
+.hint {
+  color: #7f7f7f;
+  font-size: 10.5px;
+  line-height: 1.45;
+  margin: 0 0 6px 0;
+}
+
+.hint code {
+  font-family: Consolas, monospace;
+  color: #9fb6d6;
+}
+
+.danger {
+  background: none;
+  border: none;
+  color: #a04040;
+  cursor: context-menu;
+  font-size: 11px;
+}
+
+.danger:hover { color: #ff5050; }
+
+.export-row {
+  margin-top: auto;
+  display: flex;
+  gap: 6px;
+}
+
+.export-btn {
+  flex: 1;
+  background: #242424;
+  color: #d6d6d6;
+  border: 1px solid #3a3a3a;
+  border-radius: 3px;
+  font-size: 12px;
+  padding: 5px 0;
+  cursor: context-menu;
+}
+
+.export-btn:hover { background: #2e2e2e; }

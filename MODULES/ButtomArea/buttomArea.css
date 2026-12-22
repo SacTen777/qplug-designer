@@ -1,0 +1,66 @@
+.buttomArea {
+  background-color: rgb(14, 14, 14);
+  text-align: left;
+  z-index: 5;
+  height: 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  overflow: hidden;
+}
+
+#app-version {
+  background-color: rgba(0, 0, 0, 0);
+  font-size: 12px;
+  font-family: arial;
+  color: #555;
+  padding-right: 10px;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  height: 20px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fixed-width {
+  width: 110px;
+  background-color: #72727200;
+}
+
+.variable-width {
+  flex-grow: 1;
+  display: flex;
+  align-items: center;
+  position: relative;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.alert-container {
+  display: flex;
+  position: relative;
+  height: 20px;
+  overflow: hidden;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.alert {
+  color: rgb(0, 0, 0);
+  font-size: 14px;
+  background-color: #99c9ff;
+  box-shadow: 0px 0px 3px rgba(0, 0, 0, 0.774);
+  border-radius: 2px;
+  height: 16px;
+  padding: 0 10px;
+  margin: 2px 1px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  white-space: nowrap;
+  transition: opacity 0.2s;
+}

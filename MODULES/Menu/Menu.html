@@ -1,0 +1,300 @@
+<link rel="stylesheet" href="../_NodeJs/scrollbar.css">
+<link rel="stylesheet" href="../_NodeJs/base.css">
+<link rel="stylesheet" href="styles.css">
+
+<div id="menu">
+  <div id="menuhead">
+    <button id="menuregister-home" title="Start screen"><img src="../../IMG/Title/home.png" alt=""></button>
+    <div class="mhead-sep"></div>
+    <button class="menuregister" id="menuregister-file">Start</button>
+    <button class="menuregister" id="menuregister-pages">Pages</button>
+    <button class="menuregister" id="menuregister-ui">UI Editor</button>
+    <button class="menuregister" id="menuregister-script">Script Editor</button>
+    <button class="menuregister" id="menuregister-schematic">Schematic</button>
+    <button id="menuHide" title="Collapse menu">^</button>
+  </div>
+
+  <!-- ============ Start ============ -->
+  <div id="menubody-file" class="menubody">
+    <div class="msec">
+      <div class="msec-title">New</div>
+      <div class="msec-items">
+        <button class="mbtn big" onclick="newLoad()"><img src="../../IMG/Menu/new.png" alt="">New<br>Project</button>
+      </div>
+    </div>
+    <div class="msec">
+      <div class="msec-title">Project</div>
+      <div class="msec-items">
+        <button class="mbtn" onclick="openFile()"><img src="../../IMG/Menu/offnen.png" alt="">Open&hellip;</button>
+        <button class="mbtn" onclick="saveFile()"><img src="../../IMG/Menu/save.png" alt="">Save</button>
+        <button class="mbtn" onclick="saveFileAs()"><img src="../../IMG/Menu/saveAs.png" alt="">Save as&hellip;</button>
+      </div>
+    </div>
+    <div class="msec">
+      <div class="msec-title">Q-SYS</div>
+      <div class="msec-items row">
+        <button class="mbtn big primary" onclick="exportPlugin()"><img src="../../IMG/Menu/export.png" alt="">Export<br>Plugin</button>
+        <div class="msec-col">
+          <button class="mbtn" onclick="exportPluginEncrypted()"><img src="../../IMG/Menu/export.png" alt="">Encrypted (.qplugx2)</button>
+        </div>
+      </div>
+    </div>
+    <div class="msec">
+      <div class="msec-title">Workspaces</div>
+      <div class="msec-items">
+        <button class="mbtn" onclick="saveWorkspaceDialog()" title="Save the current window arrangement as a workspace"><img src="../../IMG/Menu/save.png" alt="">Save Workspace&hellip;</button>
+        <button class="mbtn" onclick="resetLayout()"><img src="../../IMG/Menu/folien.png" alt="">Reset Window Layout</button>
+      </div>
+    </div>
+    <div class="msec">
+      <div class="msec-title">My Workspaces</div>
+      <div class="msec-items" id="wsList"></div>
+    </div>
+    <div class="msec">
+      <div class="msec-title">Info</div>
+      <div class="msec-items">
+        <button class="mbtn" onclick="openDocs()"><img src="../../IMG/Menu/doc.png" alt="">Documentation (F1)</button>
+        <button class="mbtn" onclick="openLicenses()"><img src="../../IMG/Menu/doc.png" alt="">Licenses</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ Pages ============ -->
+  <div id="menubody-pages" class="menubody">
+    <div class="msec">
+      <div class="msec-title">Page</div>
+      <div class="msec-items row">
+        <button class="mbtn big" onclick="menuAdd('page','new')"><img src="../../IMG/Menu/page.png" alt="">Add<br>Page</button>
+        <div class="msec-col">
+          <button class="mbtn" onclick="menuAdd('page','duplicate')"><img src="../../IMG/Menu/duplicate.png" alt="">Duplicate Page</button>
+          <button class="mbtn danger" onclick="menuAdd('page','remove')"><img src="../../IMG/Menu/delete.png" alt="">Remove Page</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ UI Editor ============ -->
+  <div id="menubody-ui" class="menubody">
+    <div class="msec">
+      <div class="msec-title">Controls</div>
+      <div class="msec-items grid">
+        <button class="mbtn" onclick="menuAdd('control','Button')"><img src="../../IMG/Menu/monitor.png" alt="">Button</button>
+        <button class="mbtn" onclick="menuAdd('control','Text')"><img src="../../IMG/Menu/textFeld.png" alt="">Text</button>
+        <button class="mbtn" onclick="menuAdd('control','Indicator')"><img src="../../IMG/Menu/monitoring.png" alt="">Indicator</button>
+        <button class="mbtn" onclick="menuAdd('control','Knob')"><img src="../../IMG/Menu/clock.png" alt="">Knob</button>
+        <button class="mbtn" onclick="menuAdd('control','Fader')"><img src="../../IMG/Menu/stop.png" alt="">Fader</button>
+      </div>
+    </div>
+    <div class="msec">
+      <div class="msec-title">Graphics</div>
+      <div class="msec-items grid">
+        <button class="mbtn" onclick="menuAdd('graphic','GroupBox')"><img src="../../IMG/Menu/rectangle.png" alt="">Group Box</button>
+        <button class="mbtn" onclick="menuAdd('graphic','Label')"><img src="../../IMG/Menu/textFeld.png" alt="">Label</button>
+        <button class="mbtn" onclick="menuAdd('graphic','Text')"><img src="../../IMG/Menu/textFeld.png" alt="">Text</button>
+        <button class="mbtn" onclick="menuAdd('graphic','Header')"><img src="../../IMG/Menu/textFeld.png" alt="">Header</button>
+        <button class="mbtn" onclick="menuAdd('graphic','Rectangle')"><img src="../../IMG/Menu/rectangle.png" alt="">Rectangle</button>
+        <button class="mbtn" onclick="menuAdd('graphic','Image')"><img src="../../IMG/Menu/offnen.png" alt="">Image&hellip;</button>
+        <button class="mbtn" onclick="menuAdd('graphic','Svg')"><img src="../../IMG/Menu/offnen.png" alt="">SVG&hellip;</button>
+      </div>
+    </div>
+    <div class="msec">
+      <div class="msec-title">Clipboard</div>
+      <div class="msec-items">
+        <button class="mbtn" onclick="uiDuplicate()" title="Duplicate the selected elements (Ctrl+D)"><img src="../../IMG/Menu/duplicate.png" alt="">Duplicate</button>
+        <button class="mbtn" onclick="uiCopy()" title="Copy the selected elements (Ctrl+C)"><img src="../../IMG/Menu/doc.png" alt="">Copy</button>
+        <button class="mbtn" onclick="uiCut()" title="Cut the selected elements (Ctrl+X)"><img src="../../IMG/Menu/delete.png" alt="">Cut</button>
+        <button class="mbtn" onclick="uiPaste()" title="Paste the copied elements (Ctrl+V)"><img src="../../IMG/Menu/save2.png" alt="">Paste</button>
+      </div>
+    </div>
+    <div class="msec">
+      <div class="msec-title">Alignment</div>
+      <div class="msec-icons">
+        <div class="micon" onclick="alignLeft()" title="Align left"><i style="-webkit-mask-image:url(../../IMG/Menu/Layout/left.png)"></i></div>
+        <div class="micon" onclick="alignRight()" title="Align right"><i style="-webkit-mask-image:url(../../IMG/Menu/Layout/right.png)"></i></div>
+        <div class="micon" onclick="alignTop()" title="Align top"><i style="-webkit-mask-image:url(../../IMG/Menu/Layout/top.png)"></i></div>
+        <div class="micon" onclick="alignBottom()" title="Align bottom"><i style="-webkit-mask-image:url(../../IMG/Menu/Layout/bottom.png)"></i></div>
+        <div class="micon" onclick="centerHorizontal()" title="Center horizontally"><i style="-webkit-mask-image:url(../../IMG/Menu/Layout/center-horizontal.png)"></i></div>
+        <div class="micon" onclick="centerVertical()" title="Center vertically"><i style="-webkit-mask-image:url(../../IMG/Menu/Layout/center-vertical.png)"></i></div>
+        <div class="micon" onclick="distributeHorizontal()" title="Space horizontal"><i style="-webkit-mask-image:url(../../IMG/Menu/Layout/space-horizontal.png)"></i></div>
+        <div class="micon" onclick="distributeVertical()" title="Space vertical"><i style="-webkit-mask-image:url(../../IMG/Menu/Layout/space-vertical.png)"></i></div>
+        <div class="micon" onclick="matchWidth()" title="Same width"><i style="-webkit-mask-image:url(../../IMG/Menu/Layout/width.png)"></i></div>
+        <div class="micon" onclick="matchHeight()" title="Same height"><i style="-webkit-mask-image:url(../../IMG/Menu/Layout/height.png)"></i></div>
+      </div>
+    </div>
+    <div class="msec">
+      <div class="msec-title">View</div>
+      <div class="msec-items">
+        <button class="mbtn" onclick="centerView()"><img src="../../IMG/Menu/monitor.png" alt="">Center View</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ Script Editor ============ -->
+  <div id="menubody-script" class="menubody">
+    <div class="msec">
+      <div class="msec-title">Script</div>
+      <div class="msec-items">
+        <button class="mbtn big" onclick="menuAdd('script')"><img src="../../IMG/Menu/doc.png" alt="">New<br>Script</button>
+      </div>
+    </div>
+    <div class="msec">
+      <div class="msec-title">Lua</div>
+      <div class="msec-items grid cols3">
+        <button class="mbtn" onclick="scriptSnippet('if')" title="if condition then … end">if … then</button>
+        <button class="mbtn" onclick="scriptSnippet('ifelse')" title="if condition then … else … end">if … else</button>
+        <button class="mbtn" onclick="scriptSnippet('elseif')" title="elseif condition then">elseif … then</button>
+        <button class="mbtn" onclick="scriptSnippet('for')" title="numeric for loop">for i = 1, 10</button>
+        <button class="mbtn" onclick="scriptSnippet('forin')" title="for k, v in pairs(t) do … end">for … in pairs</button>
+        <button class="mbtn" onclick="scriptSnippet('while')" title="while condition do … end">while … do</button>
+        <button class="mbtn" onclick="scriptSnippet('repeat')" title="repeat … until condition">repeat … until</button>
+        <button class="mbtn" onclick="scriptSnippet('function')" title="function name() … end">function</button>
+        <button class="mbtn" onclick="scriptSnippet('localfunction')" title="local function name() … end">local function</button>
+        <button class="mbtn" onclick="scriptSnippet('table')" title="local t = { }">table</button>
+        <button class="mbtn" onclick="scriptSnippet('return')" title="return">return</button>
+        <button class="mbtn" onclick="scriptSnippet('print')" title="print(&quot;&quot;)">print()</button>
+      </div>
+    </div>
+    <div class="msec">
+      <div class="msec-title">Lua: Tables &amp; Strings</div>
+      <div class="msec-items grid cols3">
+        <button class="mbtn" onclick="scriptSnippet('tableinsert')" title="table.insert(t, value)">table.insert</button>
+        <button class="mbtn" onclick="scriptSnippet('tableconcat')" title="table.concat(t, &quot;, &quot;)">table.concat</button>
+        <button class="mbtn" onclick="scriptSnippet('stringformat')" title="string.format(&quot;%s&quot;, value)">string.format</button>
+        <button class="mbtn" onclick="scriptSnippet('pcall')" title="local ok, err = pcall(function() … end)">pcall</button>
+        <button class="mbtn" onclick="scriptSnippet('reqjson')" title="local json = require(&quot;json&quot;)">require json</button>
+        <button class="mbtn" onclick="scriptSnippet('reqrapid')" title="local rapidjson = require(&quot;rapidjson&quot;)">require rapidjson</button>
+      </div>
+    </div>
+    <div class="msec">
+      <div class="msec-title">Controls</div>
+      <div class="msec-items grid cols3">
+        <button class="mbtn" onclick="scriptSnippet('eventhandler')" title="Controls.&lt;Name&gt;.EventHandler = function(ctl) … end">EventHandler</button>
+        <button class="mbtn" onclick="scriptSnippet('value')" title="Controls.&lt;Name&gt;.Value">.Value</button>
+        <button class="mbtn" onclick="scriptSnippet('string')" title="Controls.&lt;Name&gt;.String">.String</button>
+        <button class="mbtn" onclick="scriptSnippet('boolean')" title="Controls.&lt;Name&gt;.Boolean">.Boolean</button>
+        <button class="mbtn" onclick="scriptSnippet('position')" title="Controls.&lt;Name&gt;.Position (0.0 – 1.0)">.Position</button>
+        <button class="mbtn" onclick="scriptSnippet('legend')" title="Controls.&lt;Name&gt;.Legend">.Legend</button>
+        <button class="mbtn" onclick="scriptSnippet('color')" title="Controls.&lt;Name&gt;.Color">.Color</button>
+        <button class="mbtn" onclick="scriptSnippet('isinvisible')" title="Controls.&lt;Name&gt;.IsInvisible = true">.IsInvisible</button>
+        <button class="mbtn" onclick="scriptSnippet('isdisabled')" title="Controls.&lt;Name&gt;.IsDisabled = true">.IsDisabled</button>
+        <button class="mbtn" onclick="scriptSnippet('ramptime')" title="Controls.&lt;Name&gt;.RampTime = 1 (seconds)">.RampTime</button>
+        <button class="mbtn" onclick="scriptSnippet('trigger')" title="Controls.&lt;Name&gt;:Trigger()">:Trigger()</button>
+        <button class="mbtn" onclick="scriptSnippet('array')" title="Controls[&quot;&lt;Name&gt;&quot;][i].Value (control with Count &gt; 1)">[i].Value</button>
+      </div>
+    </div>
+    <div class="msec">
+      <div class="msec-title">Properties &amp; Components</div>
+      <div class="msec-items grid cols3">
+        <button class="mbtn" onclick="scriptSnippet('propsvalue')" title="props[&quot;&lt;Name&gt;&quot;].Value (RectifyProperties)">props[…].Value</button>
+        <button class="mbtn" onclick="scriptSnippet('propshidden')" title="props[&quot;&lt;Name&gt;&quot;].IsHidden = true">props[…].IsHidden</button>
+        <button class="mbtn" onclick="scriptSnippet('componentnew')" title="local comp = Component.New(&quot;&lt;Name&gt;&quot;)">Component.New</button>
+        <button class="mbtn" onclick="scriptSnippet('componentcontrols')" title="Component.GetControls(comp)">GetControls</button>
+        <button class="mbtn" onclick="scriptSnippet('componentlist')" title="Component.GetComponents()">GetComponents</button>
+        <button class="mbtn" onclick="scriptSnippet('namedcontrol')" title="NamedControl.SetValue(&quot;&lt;Name&gt;&quot;, value)">NamedControl.Set</button>
+      </div>
+    </div>
+    <div class="msec">
+      <div class="msec-title">Timer</div>
+      <div class="msec-items grid cols3">
+        <button class="mbtn" onclick="scriptSnippet('timernew')" title="t = Timer.New()  (do not scope the timer locally)">Timer.New()</button>
+        <button class="mbtn" onclick="scriptSnippet('timerevent')" title="t.EventHandler = function(timer) … end">t.EventHandler</button>
+        <button class="mbtn" onclick="scriptSnippet('timerstart')" title="t:Start(period in seconds)">t:Start(1)</button>
+        <button class="mbtn" onclick="scriptSnippet('timerstop')" title="t:Stop()">t:Stop()</button>
+        <button class="mbtn" onclick="scriptSnippet('timerisrunning')" title="print(t:IsRunning())">t:IsRunning()</button>
+        <button class="mbtn" onclick="scriptSnippet('callafter')" title="Timer.CallAfter(function() … end, delay)">Timer.CallAfter</button>
+        <button class="mbtn" onclick="scriptSnippet('timernow')" title="Timer.Now() – seconds since epoch">Timer.Now()</button>
+      </div>
+    </div>
+    <div class="msec">
+      <div class="msec-title">Network</div>
+      <div class="msec-items grid cols3">
+        <button class="mbtn" onclick="scriptSnippet('tcpnew')" title="local tcp = TcpSocket.New()">TcpSocket.New()</button>
+        <button class="mbtn" onclick="scriptSnippet('tcpconnect')" title="tcp:Connect(host, port)">tcp:Connect</button>
+        <button class="mbtn" onclick="scriptSnippet('tcpwrite')" title="tcp:Write(data)">tcp:Write</button>
+        <button class="mbtn" onclick="scriptSnippet('tcpreadline')" title="tcp:ReadLine(TcpSocket.EOL.CrLf)">tcp:ReadLine</button>
+        <button class="mbtn" onclick="scriptSnippet('tcpevent')" title="tcp.EventHandler = function(socket, event, err) … end">tcp.EventHandler</button>
+        <button class="mbtn" onclick="scriptSnippet('udpnew')" title="local udp = UdpSocket.New()">UdpSocket.New()</button>
+        <button class="mbtn" onclick="scriptSnippet('udpopen')" title="udp:Open(port)">udp:Open</button>
+        <button class="mbtn" onclick="scriptSnippet('udpsend')" title="udp:Send(ip, port, data)">udp:Send</button>
+        <button class="mbtn" onclick="scriptSnippet('udpevent')" title="udp.EventHandler = function(socket, data) … end">udp.EventHandler</button>
+        <button class="mbtn" onclick="scriptSnippet('wsnew')" title="local ws = WebSocket.New()">WebSocket.New()</button>
+        <button class="mbtn" onclick="scriptSnippet('wsconnect')" title="ws:Connect(&quot;wss&quot;, host, url, port)">ws:Connect</button>
+        <button class="mbtn" onclick="scriptSnippet('wswrite')" title="ws:Write(&quot;message&quot;)">ws:Write</button>
+      </div>
+    </div>
+    <div class="msec">
+      <div class="msec-title">HTTP &amp; System</div>
+      <div class="msec-items grid cols3">
+        <button class="mbtn" onclick="scriptSnippet('httpdownload')" title="HttpClient.Download{ Url = …, EventHandler = function(tbl, code, data, err, headers) … end }">HttpClient.Download</button>
+        <button class="mbtn" onclick="scriptSnippet('sshnew')" title="local ssh = Ssh.New()">Ssh.New()</button>
+        <button class="mbtn" onclick="scriptSnippet('pingnew')" title="local ping = Ping.New(&quot;&lt;host&gt;&quot;)">Ping.New()</button>
+        <button class="mbtn" onclick="scriptSnippet('tcpserver')" title="local server = TcpSocketServer.New()">TcpSocketServer</button>
+        <button class="mbtn" onclick="scriptSnippet('serialopen')" title="SerialPorts[1]:Open(9600)">SerialPorts Open</button>
+        <button class="mbtn" onclick="scriptSnippet('serialevent')" title="SerialPorts[1].EventHandler = function(port, event) … end">SerialPorts Event</button>
+        <button class="mbtn" onclick="scriptSnippet('logmessage')" title="Log.Message(&quot;&quot;)">Log.Message</button>
+        <button class="mbtn" onclick="scriptSnippet('logerror')" title="Log.Error(&quot;&quot;)">Log.Error</button>
+        <button class="mbtn" onclick="scriptSnippet('systemversion')" title="print(System.Version)">System.Version</button>
+        <button class="mbtn" onclick="scriptSnippet('isemulating')" title="if System.IsEmulating then … end">System.IsEmulating</button>
+        <button class="mbtn" onclick="scriptSnippet('designstatus')" title="local status = Design.GetStatus()">Design.GetStatus()</button>
+        <button class="mbtn" onclick="scriptSnippet('dirget')" title="dir.get(&quot;media/&quot;)">dir.get</button>
+      </div>
+    </div>
+    <div class="msec">
+      <div class="msec-title">Data &amp; Crypto</div>
+      <div class="msec-items grid cols3">
+        <button class="mbtn" onclick="scriptSnippet('jsonencode')" title="json.encode(t)">json.encode</button>
+        <button class="mbtn" onclick="scriptSnippet('jsondecode')" title="json.decode(str)">json.decode</button>
+        <button class="mbtn" onclick="scriptSnippet('b64encode')" title="Crypto.Base64Encode(&quot;text&quot;)">Crypto.Base64Encode</button>
+        <button class="mbtn" onclick="scriptSnippet('b64decode')" title="Crypto.Base64Decode(&quot;dGV4dA==&quot;)">Crypto.Base64Decode</button>
+        <button class="mbtn" onclick="scriptSnippet('digest')" title="Crypto.Digest(&quot;sha256&quot;, &quot;data&quot;)">Crypto.Digest</button>
+        <button class="mbtn" onclick="scriptSnippet('hmac')" title="Crypto.HMAC(&quot;sha256&quot;, &quot;key&quot;, &quot;data&quot;)">Crypto.HMAC</button>
+        <button class="mbtn" onclick="scriptSnippet('md5')" title="Crypto.MD5Compute(&quot;data&quot;)">Crypto.MD5Compute</button>
+        <button class="mbtn" onclick="scriptSnippet('encrypt')" title="Crypto.Encrypt(Crypto.Cipher.AES_128_CBC, key, iv, &quot;data&quot;)">Crypto.Encrypt</button>
+        <button class="mbtn" onclick="scriptSnippet('snapshotload')" title="Snapshot.Load(&quot;Bank&quot;, 1)">Snapshot.Load</button>
+        <button class="mbtn" onclick="scriptSnippet('snapshotsave')" title="Snapshot.Save(&quot;Bank&quot;, 1)">Snapshot.Save</button>
+        <button class="mbtn" onclick="scriptSnippet('snapshotnames')" title="Snapshot.GetNames()">Snapshot.GetNames</button>
+        <button class="mbtn" onclick="scriptSnippet('notifysub')" title="local id = Notifications.Subscribe(&quot;name&quot;, function(name, data) … end)">Notifications.Subscribe</button>
+      </div>
+    </div>
+    <div class="msec">
+      <div class="msec-title">More Q-SYS Libraries</div>
+      <div class="msec-items grid cols3">
+        <button class="mbtn" onclick="scriptSnippet('notifypub')" title="Notifications.Publish(&quot;name&quot;, data)">Notifications.Publish</button>
+        <button class="mbtn" onclick="scriptSnippet('notifyunsub')" title="Notifications.Unsubscribe(id)">Notifications.Unsub</button>
+        <button class="mbtn" onclick="scriptSnippet('emailsend')" title="Email.Send{ To = {…}, From = …, Subject = …, Body = …, Server = … }">Email.Send</button>
+        <button class="mbtn" onclick="scriptSnippet('qrcode')" title="QRCode.GenerateSVG(&quot;https://…&quot;)">QRCode.GenerateSVG</button>
+        <button class="mbtn" onclick="scriptSnippet('mixernew')" title="local mixer = Mixer.New(&quot;&lt;MixerName&gt;&quot;)">Mixer.New</button>
+        <button class="mbtn" onclick="scriptSnippet('channelgroup')" title="ChannelGroup.Index">ChannelGroup.Index</button>
+        <button class="mbtn" onclick="scriptSnippet('snmptrap')" title="local trap = SNMPTrap.New(&quot;trap&quot;)">SNMPTrap.New</button>
+        <button class="mbtn" onclick="scriptSnippet('dante')" title="local browser = DanteBrowser.New()">DanteBrowser.New</button>
+        <button class="mbtn" onclick="scriptSnippet('uci')" title="Uci.SetLayerVisibility(&quot;Page 1&quot;, &quot;Layer 1&quot;, false, &quot;fade&quot;)">Uci.SetLayerVisibility</button>
+        <button class="mbtn" onclick="scriptSnippet('luaxml')" title="local xml = require(&quot;LuaXML&quot;)">require LuaXML</button>
+        <button class="mbtn" onclick="scriptSnippet('bitstring')" title="require(&quot;bitstring&quot;)">require bitstring</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ Schematic ============ -->
+  <div id="menubody-schematic" class="menubody">
+    <div class="msec">
+      <div class="msec-title">Components</div>
+      <div class="msec-items">
+        <button class="mbtn" onclick="schematicSearch()"><img src="../../IMG/Menu/monitor.png" alt="">Find Component&hellip;</button>
+        <button class="mbtn danger" onclick="schematicDelete()"><img src="../../IMG/Menu/delete.png" alt="">Delete Selected</button>
+      </div>
+    </div>
+    <div class="msec">
+      <div class="msec-title">View</div>
+      <div class="msec-items">
+        <button class="mbtn" onclick="schematicZoomIn()"><img src="../../IMG/Menu/zoom-in.png" alt="">Zoom In</button>
+        <button class="mbtn" onclick="schematicZoomOut()"><img src="../../IMG/Menu/zoom-out.png" alt="">Zoom Out</button>
+        <button class="mbtn" onclick="schematicCenter()"><img src="../../IMG/Menu/center.png" alt="">Center View</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="Functions.js"></script>
+<script src="Menu.js"></script>
+
+  <script src="../_NodeJs/noSpellcheck.js"></script>
