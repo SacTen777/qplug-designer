@@ -210,7 +210,21 @@
           <li><b>Shift+drag</b> on empty space pans the view.</li>
           <li>The <b>zoom controls</b> at the top right: zoom in, zoom out, and <b>center view</b> (fits the panel into the pane).</li>
         </ul>
-        <div class="note"><b>Note:</b> The editor is intentionally simple — sizes and colours are what matter.
+        <h2>Q-SYS look of the controls</h2>
+        <ul>
+          <li><b>Fader</b> and <b>Meter</b> pick their orientation from the proportions: wider than tall &rarr; horizontal,
+            otherwise vertical.</li>
+          <li><b>Fader</b> — the <b>Fader style</b> (Classic pill thumb, Round, Square, Tick, None = plain bar) is drawn like
+            in Q-SYS; the thumb uses the layout <b>Color</b>, the track stays grey. <b>Show textbox</b> adds the small value
+            box (left of a horizontal fader, below a vertical one).</li>
+          <li><b>Meter</b> — <b>Meter style</b> <code>Segmented</code> draws stacked blocks, every other style one solid bar;
+            <b>Show textbox</b> as above.</li>
+          <li><b>Knob</b> — drawn as the Q-SYS knob (dome on a rectangular base) in the layout <b>Color</b>.</li>
+          <li><b>Group Box</b> — rounded frame whose title sits in a notch cut into the top border (<b>Text align</b> Left /
+            Center / Right); <b>Fill</b> paints the interior, <b>Corner radius</b> rounds the corners, <b>Stroke width</b> and
+            <b>Stroke color</b> the outline.</li>
+        </ul>
+        <div class="note"><b>Note:</b> The preview stays intentionally simple — sizes, shapes and colours are what matter.
           The exact Q-SYS look (gradients, icon artwork) is applied by Q-SYS Designer at runtime.</div>
       </section>
 
@@ -244,7 +258,8 @@
           <figcaption>Pages pane with two pages.</figcaption>
         </figure>
         <ul>
-          <li><b>Click</b> a page to make it the active page (the UI Editor shows it).</li>
+          <li><b>Click</b> a page to make it the active page (the UI Editor shows it). Opening a project always starts
+            on its <b>first</b> page, regardless of the page that was active when it was saved.</li>
           <li><b>Double-click</b> to rename, <b>drag</b> to reorder, <b>✕</b> (or <b>Delete</b>) to remove a page.</li>
           <li><b>+ New Page</b> adds a page. <b>Pages → Duplicate Page</b> (ribbon) copies a page with its graphics and
             control positions.</li>
@@ -458,8 +473,14 @@ end</code></pre>
           Thin, Thin Italic, Light, Light Italic, Regular, Italic, Medium, Medium Italic, Bold, Bold Italic, Black,
           Black Italic; Montserrat also has ExtraLight, SemiBold, ExtraBold), <b>Text align</b>, <b>Vertical align</b>, <b>Word wrap</b>,
           <b>Button style</b> (Toggle, Momentary, Trigger, …), <b>Button look</b> (Gloss/Flat), <b>Custom up/down text</b>,
-          <b>Unlink off color</b>, <b>Textbox style</b>, <b>Show textbox</b>, <b>Read only</b>, <b>Meter style</b> and
-          <b>CSS class name</b>.</p>
+          <b>Unlink off color</b>, <b>Textbox style</b>, <b>Show textbox</b>, <b>Read only</b>, <b>Meter style</b>
+          (Standard, Level, Reduction, Gain, Segmented, RefMicLevelRatio), <b>Segment count</b> (3–100, only for
+          Segmented meters), <b>Fader style</b> (Classic, Round, Square, Tick, None, Custom), <b>Led style</b>
+          (Normal, TriColor) and <b>CSS class name</b>.</p>
+        <p>The <b>Style</b> section comes first; the type fields that belong to the control type (GetControls) — <b>Button
+          type</b>, <b>Control unit</b>, <b>Indicator type</b> (incl. StatusGP), <b>Led style</b> — sit below it in the
+          <b>Control</b> section. They follow the <b>control type</b>, not the display style: an Indicator control shows its
+          Indicator type even when it is displayed as Meter, Text or None.</p>
         <div class="note">Colours are picked with the colour picker (click the swatch) and stored as <code>#rrggbb</code>.
           The <b>×</b> button next to a swatch resets the colour to the Q-SYS default.</div>
 

@@ -69,41 +69,6 @@
       </div>
     </div>
 
-    <div class="section" id="cp-ControlSec">
-      <div class="section-title">Control (Q-SYS GetControls)</div>
-      <div class="grid2">
-        <label id="cp-ButtonTypeLabel">Button type
-          <select id="cp-ButtonType"><option>Toggle</option><option>Momentary</option><option>Trigger</option><option>StateTrigger</option><option>On</option><option>Off</option><option>Custom</option></select>
-        </label>
-        <label id="cp-ControlUnitLabel">Control unit
-          <select id="cp-ControlUnit"><option>dB</option><option>Hz</option><option>Float</option><option>Integer</option><option>Pan</option><option>Percent</option><option>Position</option><option>Seconds</option></select>
-        </label>
-        <label id="cp-IndicatorTypeLabel">Indicator type
-          <select id="cp-IndicatorType"><option>Led</option><option>Meter</option><option>Text</option><option>Status</option></select>
-        </label>
-        <label id="cp-MinLabel">Min<input id="cp-Min" type="number" step="any"></label>
-        <label id="cp-MaxLabel">Max<input id="cp-Max" type="number" step="any"></label>
-        <label id="cp-DefaultValueLabel">Default value<input id="cp-DefaultValue" type="text"></label>
-        <label id="cp-PinStyleLabel">Pin style
-          <select id="cp-PinStyle"><option value="">(no pin)</option><option>Input</option><option>Output</option><option>Both</option><option>None</option></select>
-        </label>
-        <label id="cp-UserPinLabel" class="check"><input id="cp-UserPin" type="checkbox"> User pin</label>
-      </div>
-      <div class="grid2">
-        <label id="cp-IconLabel">Icon
-          <select id="cp-Icon"><option value="">(none)</option></select>
-        </label>
-        <label id="cp-IconTypeLabel">Icon type
-          <select id="cp-IconType"><option>Icon</option><option>Image</option><option>SVG</option></select>
-        </label>
-      </div>
-      <div class="rows">
-        <button id="cp-IconImage" class="mini-btn" title="Choose a local PNG/JPG/SVG as icon">Choose image / SVG…</button>
-        <button id="cp-IconClear" class="mini-btn" title="Remove the icon">Clear icon</button>
-        <span id="cp-IconInfo" class="icon-info"></span>
-      </div>
-    </div>
-
     <div class="section" id="cp-StyleSec">
       <div class="section-title">Style (Q-SYS layout)</div>
       <div class="rows">
@@ -152,13 +117,57 @@
           <select id="cp-TextBoxStyle"><option value="">(default Normal)</option><option>Normal</option><option>Meter</option><option>NoBackground</option></select>
         </label>
         <label id="cp-ShowTextboxLabel" class="check"><input id="cp-ShowTextbox" type="checkbox"> Show textbox</label>
+        <label id="cp-FaderStyleLabel">Fader style
+          <select id="cp-FaderStyle"><option value="">(default Classic)</option><option>Classic</option><option>Round</option><option>Square</option><option>Tick</option><option>None</option><option>Custom</option></select>
+        </label>
         <label id="cp-IsReadOnlyLabel" class="check"><input id="cp-IsReadOnly" type="checkbox"> Read only</label>
         <label id="cp-MeterStyleLabel">Meter style
-          <select id="cp-MeterStyle"><option value="">(default Standard)</option><option>Standard</option><option>Level</option><option>Reduction</option><option>Gain</option></select>
+          <select id="cp-MeterStyle"><option value="">(default Standard)</option><option>Standard</option><option>Level</option><option>Reduction</option><option>Gain</option><option>Segmented</option><option>RefMicLevelRatio</option></select>
+        </label>
+        <label id="cp-MeterSegmentsLabel">Segment count
+          <input id="cp-MeterSegments" type="number" min="3" max="100" step="1" placeholder="8">
         </label>
         <label id="cp-ClassNameLabel" title="Default CSS class name of the control when it is dragged onto a UCI">CSS class name<input id="cp-ClassName" type="text" spellcheck="false"></label>
       </div>
     </div>
+    <div class="section" id="cp-ControlSec">
+      <div class="section-title">Control (Q-SYS GetControls)</div>
+      <div class="grid2">
+        <label id="cp-ButtonTypeLabel">Button type
+          <select id="cp-ButtonType"><option>Toggle</option><option>Momentary</option><option>Trigger</option><option>StateTrigger</option><option>On</option><option>Off</option><option>Custom</option></select>
+        </label>
+        <label id="cp-ControlUnitLabel">Control unit
+          <select id="cp-ControlUnit"><option>dB</option><option>Hz</option><option>Float</option><option>Integer</option><option>Pan</option><option>Percent</option><option>Position</option><option>Seconds</option></select>
+        </label>
+        <label id="cp-IndicatorTypeLabel">Indicator type
+          <select id="cp-IndicatorType"><option>Led</option><option>Meter</option><option>Text</option><option>Status</option><option>StatusGP</option></select>
+        </label>
+        <label id="cp-LedStyleLabel">Led style
+          <select id="cp-LedStyle"><option value="">(default Normal)</option><option>Normal</option><option>TriColor</option></select>
+        </label>
+        <label id="cp-MinLabel">Min<input id="cp-Min" type="number" step="any"></label>
+        <label id="cp-MaxLabel">Max<input id="cp-Max" type="number" step="any"></label>
+        <label id="cp-DefaultValueLabel">Default value<input id="cp-DefaultValue" type="text"></label>
+        <label id="cp-PinStyleLabel">Pin style
+          <select id="cp-PinStyle"><option value="">(no pin)</option><option>Input</option><option>Output</option><option>Both</option><option>None</option></select>
+        </label>
+        <label id="cp-UserPinLabel" class="check"><input id="cp-UserPin" type="checkbox"> User pin</label>
+      </div>
+      <div class="grid2">
+        <label id="cp-IconLabel">Icon
+          <select id="cp-Icon"><option value="">(none)</option></select>
+        </label>
+        <label id="cp-IconTypeLabel">Icon type
+          <select id="cp-IconType"><option>Icon</option><option>Image</option><option>SVG</option></select>
+        </label>
+      </div>
+      <div class="rows">
+        <button id="cp-IconImage" class="mini-btn" title="Choose a local PNG/JPG/SVG as icon">Choose image / SVG…</button>
+        <button id="cp-IconClear" class="mini-btn" title="Remove the icon">Clear icon</button>
+        <span id="cp-IconInfo" class="icon-info"></span>
+      </div>
+    </div>
+
   </div>
 
   <div id="cpNodeSec" style="display:none">

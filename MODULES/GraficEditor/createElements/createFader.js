@@ -1,17 +1,89 @@
-// createFader.js – control layout style "Fader"
+// createFader.js – control layout style "Fader" (Q-SYS look: track + thumb + value box)
+// Orientation is automatic: wider than tall -> horizontal, otherwise vertical (like Q-SYS).
+// FaderStyle: Classic (pill thumb), Round, Square, Tick (wide bar + thin plate), None (bar only).
 function renderFader(l, name, index, arrayCount) {
   const d = elDiv('el-ctrl el-fader pv-item', 'ctrl', 'ctrl:' + name, index);
-  applyElementStyle(d, l, { defaultBg: '#b4b4b4', autoTextColor: true });
-  const track = document.createElement('div');
-  track.className = 'fader-track';
-  d.appendChild(track);
-  if (l.ShowTextbox) {
-    const box = document.createElement('span');
-    box.className = 'fader-value';
-    box.textContent = legendText(l, index) || (arrayCount > 1 ? name + ' ' + index : name);
-    d.appendChild(box);
+  const ctrl = ctrlOf(name);
+  const g = qsGaugeGeom(l);
+  const horiz = g.horiz, cross = g.cross, areaCross = g.areaCross;
+  const fs = String(l.FaderStyle || 'Classic').trim().toLowerCase() || 'classic';
+  d.classList.add(horiz ? 'fader-h' : 'fader-v');
+  qsPlainRoot(d, horiz);
+
+  // thumb colour: Q-SYS uses the layout Color (default: pale yellow); the track is grey
+  const thumbColor = (typeof l.Color === 'string' && l.Color) ? l.Color : '#f4ee8c';
+  const edge = (typeof l.StrokeColor === 'string' && l.StrokeColor) ? l.StrokeColor : '#7b7b7b';
+  const trackFill = '#c8c8c8';
+  const border = '1px solid ' + edge;
+  const shadow = '1px 1px 2px rgba(0,0,0,.28)';
+
+  const area = document.createElement('div');
+  area.className = 'fader-area';
+  area.style.position = 'relative';
+  area.style.flex = '0 0 auto';
+  area.style.width = (horiz ? g.areaLen : areaCross) + 'px';
+  area.style.height = (horiz ? areaCross : g.areaLen) + 'px';
+
+  const ctr = areaCross / 2;
+  const tThick = Math.max(3, Math.round(areaCross * 0.17));    // thin track (Classic / Round / Square)
+  const barThick = Math.max(4, Math.round(areaCross * 0.9));   // wide bar (None / Tick)
+  const rect = function (cls, along, crossSz, radius, bg, borderStyle) {
+    // along = position/size on the track axis, crossSz = size across the track
+    const pos = horiz
+      ? { left: along[0] + 'px', top: (ctr - crossSz[0] / 2) + 'px', width: along[1] + 'px', height: crossSz[0] + 'px' }
+      : { top: along[0] + 'px', left: (ctr - crossSz[0] / 2) + 'px', height: along[1] + 'px', width: crossSz[0] + 'px' };
+    return qsPart(area, cls, Object.assign({ position: 'absolute', background: bg, border: borderStyle, borderRadius: (typeof radius === 'string') ? radius : radius + 'px', boxShadow: cls.indexOf('fader-thumb') >= 0 ? shadow : 'none', boxSizing: 'border-box', cursor: 'default' }, pos));
+  };
+  const track = function (thick) {
+    rect('fader-track', [0, g.areaLen], [thick, 0], Math.ceil(thick / 2), trackFill, border);
+  };
+  const thumbEnd = function (thickAlong) {
+    // thumb sits at the low end of the track: bottom (vertical) / left (horizontal)
+    return horiz ? [0, thickAlong] : [g.areaLen - thickAlong, thickAlong];
+  };
+
+  if (fs === 'none') {
+    // plain bar, no thumb
+    rect('fader-bar', [0, g.areaLen], [barThick, 0], 1, trackFill, border);
+  } else if (fs === 'tick') {
+    // wide bar + thin tick plate (the thumb)
+    rect('fader-bar', [0, g.areaLen], [barThick, 0], 1, trackFill, border);
+    const plateAlong = Math.max(3, Math.round(areaCross * 0.13));
+    const plateCross = Math.max(4, Math.round(areaCross * 1.0));
+    rect('fader-thumb fader-tick', thumbEnd(plateAlong), [plateCross, 0], 1, thumbColor, border);
+  } else if (fs === 'round') {
+    track(tThick);
+    const dd = Math.max(6, Math.round(areaCross * 0.92));
+    rect('fader-thumb fader-round', thumbEnd(dd), [dd, 0], '50%', thumbColor, border);
+  } else if (fs === 'square') {
+    track(tThick);
+    const ss = Math.max(6, Math.round(areaCross * 0.82));
+    rect('fader-thumb fader-square', thumbEnd(ss), [ss, 0], 2, thumbColor, border);
+  } else {
+    // Classic: rounded pill thumb on a thin track
+    track(tThick);
+    const pAlong = Math.max(6, Math.round(areaCross * 0.33));
+    const pCross = Math.max(6, Math.round(areaCross * 0.82));
+    rect('fader-thumb fader-classic', thumbEnd(pAlong), [pCross, 0], Math.round(Math.min(pAlong, pCross) / 2), thumbColor, border);
   }
-  d.title = name + (arrayCount > 1 ? ' [' + index + '/' + arrayCount + ']' : '') +
+
+  // optional value textbox: left of a horizontal fader, below a vertical one
+  let box = null;
+  if (l.ShowTextbox) {
+    box = qsValueBox(horiz ? g.boxAlong : g.boxCross, horiz ? g.boxCross : g.boxAlong,
+      qsDefaultText(ctrl), Math.max(8, Math.min(12, Math.round(cross * 0.28))),
+      (typeof l.TextColor === 'string' && l.TextColor) ? l.TextColor : '');
+  }
+  if (horiz) {
+    if (box) { d.style.gap = g.gap + 'px'; d.appendChild(box); }
+    d.appendChild(area);
+  } else {
+    d.appendChild(area);
+    if (box) { d.style.gap = g.gap + 'px'; d.appendChild(box); }
+  }
+
+  d.title = name + ' (Fader' + (l.FaderStyle ? ' ' + l.FaderStyle : '') + ')' +
+    (arrayCount > 1 ? ' [' + index + '/' + arrayCount + ']' : '') +
     (l.PrettyName ? ' (' + l.PrettyName + ')' : '');
   return d;
 }

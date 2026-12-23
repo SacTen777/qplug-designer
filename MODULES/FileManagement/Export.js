@@ -79,6 +79,7 @@ function layoutStyleExtras(l, ctrl) {
   add('WordWrap', l.WordWrap ? 'true' : undefined);
   add('TextBoxStyle', l.TextBoxStyle ? luaStr(l.TextBoxStyle) : undefined);
   add('ShowTextbox', l.ShowTextbox === true ? 'true' : (l.ShowTextbox === false ? 'false' : undefined));
+  add('FaderStyle', l.FaderStyle ? luaStr(l.FaderStyle) : undefined);
   add('BackgroundColor', hexToRgbTable(l.BackgroundColor));
   add('MeterStyle', l.MeterStyle ? luaStr(l.MeterStyle) : undefined);
   add('Fill', hexToRgbTable(l.Fill));
@@ -104,7 +105,7 @@ function layoutStyleExtras(l, ctrl) {
 var LAYOUT_KNOWN_KEYS = ['Color', 'TextColor', 'FontSize', 'Font', 'FontStyle', 'IsBold', 'HTextAlign', 'VTextAlign',
   'IsReadOnly', 'Margin', 'Padding', 'CornerRadius', 'StrokeColor', 'StrokeWidth', 'ClassName', 'Legend',
   'ButtonStyle', 'ButtonVisualStyle', 'CustomButtonUp', 'CustomButtonDown', 'OffColor', 'UnlinkOffColor',
-  'IconColor', 'WordWrap', 'TextBoxStyle', 'ShowTextbox', 'BackgroundColor', 'MeterStyle', 'Fill', 'ControlUnit',
+  'IconColor', 'WordWrap', 'TextBoxStyle', 'ShowTextbox', 'FaderStyle', 'BackgroundColor', 'MeterStyle', 'Fill', 'ControlUnit',
   'TextBoxHeight', 'TextFontSize', 'DrawChrome', 'IndicatorType',
   // internal / handled elsewhere
   'Page', 'ExtraPages', 'PageLayouts', 'PageElements', 'PageHidden', 'Invisible', 'Direction', 'Spacing',

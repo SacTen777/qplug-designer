@@ -252,6 +252,9 @@ function setProject(json) {
     console.error('setProject:', e);
     Project = normalizeProject(null);
   }
+  // opening a project always shows its FIRST page — not the page that happened to be
+  // active when it was saved
+  if (Project.pages && Project.pages.length) Project.activePage = Project.pages[0].Name;
   selectedKeys = [];
   processSelection = [];
   projectTouched = false;

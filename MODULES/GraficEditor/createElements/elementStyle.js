@@ -133,3 +133,66 @@ function legendText(l, index) {
   if (!l || l.Legend == null) return '';
   return String(l.Legend).replace(/\{i\}/g, index != null ? String(index) : '');
 }
+
+// ---------- Q-SYS-like control drawings (Fader / Knob / Meter / GroupBox) ----------
+function qsClamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+
+// small white value box used by Fader / Meter with layout ShowTextbox
+function qsValueBox(w, h, text, fontSize, color) {
+  const b = document.createElement('div');
+  b.className = 'qs-textbox';
+  b.style.width = Math.max(6, Math.round(w)) + 'px';
+  b.style.height = Math.max(6, Math.round(h)) + 'px';
+  b.style.fontSize = Math.max(8, Math.min(12, Math.round(fontSize || 10))) + 'px';
+  if (color) b.style.color = color;
+  b.textContent = text == null ? '' : String(text);
+  return b;
+}
+
+// value shown in the preview textbox: the control's default value (fallback "0")
+function qsDefaultText(ctrl) {
+  if (ctrl && ctrl.DefaultValue !== undefined && ctrl.DefaultValue !== null && ctrl.DefaultValue !== '') return String(ctrl.DefaultValue);
+  return '0';
+}
+
+// layered child div (absolute parts of the Q-SYS drawings)
+function qsPart(parent, cls, st) {
+  const e = document.createElement('div');
+  e.className = cls;
+  if (st) Object.assign(e.style, st);
+  parent.appendChild(e);
+  return e;
+}
+
+// transparent root for the drawn controls (no box, no border – only the parts are visible)
+function qsPlainRoot(d, horiz) {
+  d.style.background = 'transparent';
+  d.style.border = 'none';
+  d.style.padding = '0';
+  d.style.margin = '0';
+  d.style.borderRadius = '0';
+  d.style.display = 'flex';
+  d.style.flexDirection = horiz ? 'row' : 'column';
+  d.style.alignItems = 'center';
+  d.style.justifyContent = 'center';
+  d.style.overflow = 'hidden';
+}
+
+// shared geometry of a Q-SYS "gauge" control (Fader, Meter):
+// orientation follows the proportions (wider than tall -> horizontal), the optional
+// value textbox sits left (horizontal) or below (vertical)
+function qsGaugeGeom(l) {
+  const W = Math.max(8, (l.Size && l.Size[0]) || 100);
+  const H = Math.max(8, (l.Size && l.Size[1]) || 24);
+  const horiz = W > H;
+  const cross = horiz ? H : W;
+  const len = horiz ? W : H;
+  let boxAlong = 0, boxCross = 0;
+  if (l.ShowTextbox) {
+    if (horiz) { boxCross = Math.min(cross, 64); boxAlong = qsClamp(Math.round(cross * 0.9), 12, 64); }
+    else { boxCross = cross; boxAlong = qsClamp(Math.round(cross * 0.42), 10, 26); }
+  }
+  const gap = l.ShowTextbox ? Math.max(2, Math.round(cross * 0.1)) : 0;
+  const areaLen = Math.max(6, len - boxAlong - gap);
+  return { W, H, horiz, cross, len, boxAlong, boxCross, gap, areaLen, areaCross: cross };
+}

@@ -378,8 +378,11 @@ function fill() {
   showField('cp-UnlinkOffColor', isCtrl && (style === 'Button' || style === 'Indicator' || style === 'Led'));
   showField('cp-TextBoxStyle', isCtrl && style === 'Text');
   showField('cp-ShowTextbox', isCtrl && (style === 'Fader' || style === 'Meter'));
+  showField('cp-FaderStyle', isCtrl && style === 'Fader');
   showField('cp-IsReadOnly', isCtrl && style === 'Text');
   showField('cp-MeterStyle', isCtrl && style === 'Meter');
+  showField('cp-MeterSegments', isCtrl && style === 'Meter' && String(item.MeterStyle || '').toLowerCase() === 'segmented');
+  showField('cp-LedStyle', isCtrl && (style === 'Led' || style === 'Indicator'));
   showField('cp-ClassName', true);
 
   COLOR_FIELDS.forEach(f => setColor('cp-' + f, item[f]));
@@ -401,29 +404,37 @@ function fill() {
   document.getElementById('cp-UnlinkOffColor').checked = !!item.UnlinkOffColor;
   document.getElementById('cp-TextBoxStyle').value = item.TextBoxStyle || '';
   document.getElementById('cp-ShowTextbox').checked = !!item.ShowTextbox;
+  document.getElementById('cp-FaderStyle').value = item.FaderStyle || '';
   document.getElementById('cp-IsReadOnly').checked = !!item.IsReadOnly;
   document.getElementById('cp-MeterStyle').value = item.MeterStyle || '';
+  document.getElementById('cp-MeterSegments').value = (item.MeterSegments != null && item.MeterSegments !== '') ? item.MeterSegments : '';
+  document.getElementById('cp-LedStyle').value = item.LedStyle || '';
   document.getElementById('cp-ClassName').value = item.ClassName || '';
 }
 
 // ---------- Control (GetControls) fields ----------
 function fillControl(ctrl, item, style) {
-  const isKnob = style === 'Knob' || style === 'Fader';
+  // the type selects belong to the control type (GetControls), not to the display style:
+  // an Indicator control keeps its Indicator type even when it is shown as Style "Meter"/"Text"/"None"
+  const ct = String(ctrl.ControlType || '').toLowerCase();
+  const isKnob = ct === 'knob' || ct === 'fader';
+  const isButton = ct === 'button';
+  const isIndicator = ct === 'indicator';
   const bt = ctrl.ButtonType || item.ButtonStyle || 'Trigger';
-  document.getElementById('cp-ButtonType').value = bt;
-  document.getElementById('cp-ControlUnit').value = ctrl.ControlUnit || 'Float';
-  document.getElementById('cp-IndicatorType').value = ctrl.IndicatorType || item.IndicatorType || 'Led';
+  setSelectValue('cp-ButtonType', bt);
+  setSelectValue('cp-ControlUnit', ctrl.ControlUnit || 'Float');
+  setSelectValue('cp-IndicatorType', ctrl.IndicatorType || item.IndicatorType || 'Led');
   document.getElementById('cp-Min').value = (ctrl.Min != null) ? ctrl.Min : '';
   document.getElementById('cp-Max').value = (ctrl.Max != null) ? ctrl.Max : '';
   document.getElementById('cp-DefaultValue').value = (ctrl.DefaultValue != null) ? ctrl.DefaultValue : '';
   document.getElementById('cp-PinStyle').value = ctrl.PinStyle || '';
   document.getElementById('cp-UserPin').checked = !!ctrl.UserPin;
 
-  showField('cp-ButtonType', style === 'Button');
+  showField('cp-ButtonType', isButton);
   showField('cp-ControlUnit', isKnob);
-  showField('cp-IndicatorType', style === 'Indicator' || style === 'Led');
-  showField('cp-Min', isKnob || (style === 'Button' && bt === 'StateTrigger'));
-  showField('cp-Max', isKnob || (style === 'Button' && bt === 'StateTrigger'));
+  showField('cp-IndicatorType', isIndicator);
+  showField('cp-Min', isKnob || (isButton && bt === 'StateTrigger'));
+  showField('cp-Max', isKnob || (isButton && bt === 'StateTrigger'));
   showField('cp-DefaultValue', true);
   showField('cp-PinStyle', true);
   showField('cp-UserPin', true);
@@ -524,6 +535,7 @@ function bind() {
     if (!t || t.kind !== 'ctrl') return;
     selfEdit();
     TOP.setControlField(t.name, 'ControlType', document.getElementById('cp-Type').value);
+    fill();   // the type-specific selects depend on the control type
   });
   document.getElementById('cp-PrettyName').addEventListener('input', () => {
     const t = T();
@@ -715,6 +727,7 @@ function bind() {
     const v = document.getElementById('cp-IndicatorType').value;
     TOP.setControlField(t.name, 'IndicatorType', v);
     TOP.setLayoutField(t.name, 'IndicatorType', v);
+    fill();
   });
   document.getElementById('cp-Min').addEventListener('change', () => {
     const t = T();
@@ -909,6 +922,14 @@ function bind() {
     if (v) t.item.ButtonVisualStyle = v; else delete t.item.ButtonVisualStyle;
     commitItem();
   });
+  document.getElementById('cp-FaderStyle').addEventListener('change', () => {
+    const t = T();
+    if (!t) return;
+    selfEdit();
+    const v = document.getElementById('cp-FaderStyle').value;
+    if (v) t.item.FaderStyle = v; else delete t.item.FaderStyle;
+    commitItem();
+  });
   ['CustomButtonUp', 'CustomButtonDown'].forEach(k => {
     document.getElementById('cp-' + k).addEventListener('change', () => {
       const t = T();
@@ -932,21 +953,21 @@ function bind() {
     selfEdit();
     const v = document.getElementById('cp-TextBoxStyle').value;
     if (v) t.item.TextBoxStyle = v; else delete t.item.TextBoxStyle;
-    commitItem(false);
+    commitItem();
   });
   document.getElementById('cp-ShowTextbox').addEventListener('change', () => {
     const t = T();
     if (!t) return;
     selfEdit();
     t.item.ShowTextbox = document.getElementById('cp-ShowTextbox').checked || undefined;
-    commitItem(false);
+    commitItem();
   });
   document.getElementById('cp-IsReadOnly').addEventListener('change', () => {
     const t = T();
     if (!t) return;
     selfEdit();
     t.item.IsReadOnly = document.getElementById('cp-IsReadOnly').checked || undefined;
-    commitItem(false);
+    commitItem();
   });
   document.getElementById('cp-MeterStyle').addEventListener('change', () => {
     const t = T();
@@ -954,7 +975,26 @@ function bind() {
     selfEdit();
     const v = document.getElementById('cp-MeterStyle').value;
     if (v) t.item.MeterStyle = v; else delete t.item.MeterStyle;
-    commitItem(false);
+    commitItem();
+    fill();   // "Segment count" only applies to Segmented meters
+  });
+  document.getElementById('cp-MeterSegments').addEventListener('change', () => {
+    const t = T();
+    if (!t) return;
+    selfEdit();
+    const el = document.getElementById('cp-MeterSegments');
+    let n = parseInt(el.value, 10);
+    if (isNaN(n)) { delete t.item.MeterSegments; el.value = ''; }
+    else { n = Math.max(3, Math.min(100, n)); t.item.MeterSegments = n; el.value = n; }
+    commitItem();
+  });
+  document.getElementById('cp-LedStyle').addEventListener('change', () => {
+    const t = T();
+    if (!t) return;
+    selfEdit();
+    const v = document.getElementById('cp-LedStyle').value;
+    if (v) t.item.LedStyle = v; else delete t.item.LedStyle;
+    commitItem();
   });
   document.getElementById('cp-ClassName').addEventListener('change', () => {
     const t = T();
