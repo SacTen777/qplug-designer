@@ -721,10 +721,14 @@ function buildMenu() {
 // ---------- documentation window (F1) ----------
 var DocsWindow = null;
 
-function openDocs() {
+function openDocs(anchor) {
+  anchor = anchor ? String(anchor) : '';
   if (DocsWindow && !DocsWindow.isDestroyed()) {
     if (!DocsWindow.isVisible()) DocsWindow.show();
     DocsWindow.focus();
+    if (anchor) {
+      DocsWindow.webContents.executeJavaScript('window.docsShow && window.docsShow(' + JSON.stringify(anchor) + ')').catch(() => { });
+    }
     return;
   }
   DocsWindow = new BrowserWindow({
@@ -748,7 +752,7 @@ function openDocs() {
       contextIsolation: false
     }
   });
-  DocsWindow.loadFile(path.join(__dirname, 'MODULES/WINDOWS/Docs/index.html'));
+  DocsWindow.loadFile(path.join(__dirname, 'MODULES/WINDOWS/Docs/index.html'), anchor ? { hash: anchor } : undefined);
   DocsWindow.once('ready-to-show', () => DocsWindow.show());
   DocsWindow.on('closed', () => { DocsWindow = null; });
   // F1 closes the documentation again
@@ -768,7 +772,7 @@ function toggleDocs() {
   openDocs();
 }
 
-ipcMain.on('openDocs', () => { openDocs(); });
+ipcMain.on('openDocs', (event, anchor) => { openDocs(anchor || null); });
 
 // ---------- licenses window ----------
 var LicensesWindow = null;

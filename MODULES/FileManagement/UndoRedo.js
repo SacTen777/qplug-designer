@@ -7,6 +7,9 @@ var MAX_STEPS = 50;
 
 // ---------- stack helpers ----------
 function pushSnapshot() {
+  // the live fields are the working copy of the active state -> commit them first
+  // (snapshot switches and the undo history always see consistent state slots)
+  if (typeof commitActiveSnapshot === 'function') commitActiveSnapshot();
   var json = JSON.stringify(Project);
   // nothing changed since the current step -> keep the redo branch alive
   // (derived syncs, layout messages … must never truncate the history)

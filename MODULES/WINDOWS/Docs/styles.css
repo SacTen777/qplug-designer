@@ -151,6 +151,14 @@ h2 {
   border-bottom: 1px solid #2c2c2c;
 }
 
+h3 {
+  margin: 18px 0 6px 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #cfd8ea;
+  letter-spacing: .2px;
+}
+
 p { margin: 0 0 10px 0; line-height: 1.6; color: #c2c2c2; }
 p.lead { font-size: 14px; color: #d0d0d0; }
 

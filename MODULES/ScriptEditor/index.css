@@ -121,6 +121,29 @@ body {
   box-shadow: inset 0 2px 0 #2fb3a3;
 }
 
+/* pinned Property Ctrl tab – violet, design-time Lua for the current properties */
+.tab-propctrl {
+  background: #241f33;
+  border-color: #3b3257;
+  color: #b8a6ee;
+  margin-right: 6px;
+  cursor: context-menu;
+}
+
+.tab-propctrl::before {
+  content: "\21c4";
+  font-size: 10px;
+  color: #9b87e0;
+}
+
+.tab-propctrl:hover { background: #2c2640; }
+
+.tab-propctrl.active {
+  background: #322a4a;
+  color: #ddd2ff;
+  box-shadow: inset 0 2px 0 #8b6ff0;
+}
+
 /* pinned Script Order tab – blue, always first, cannot be closed or dragged */
 .tab-order {
   background: #1b2630;
@@ -135,6 +158,24 @@ body {
   font-size: 10px;
   color: #6aa9d8;
 }
+
+/* "?" help button on the pinned tabs: opens the documentation section */
+.tab-help {
+  background: none;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  width: 13px;
+  height: 13px;
+  padding: 0;
+  line-height: 11px;
+  font-size: 9px;
+  text-align: center;
+  color: inherit;
+  opacity: .65;
+  cursor: context-menu;
+}
+
+.tab-help:hover { opacity: 1; }
 
 .tab-order:hover { background: #22303c; }
 

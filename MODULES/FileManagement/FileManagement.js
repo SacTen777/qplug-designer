@@ -25,6 +25,10 @@ function defaultProject() {
     wiringText: '',            // GetWiring: one wire per line "source -> dest1, dest2"
     rectifyCode: '',           // RectifyProperties body (Lua)
     preludeCode: '',           // design-time top-level Lua (constants, helper functions)
+    propertyCtrlCode: '',      // design-time Lua from the Script Editor tab "Property Ctrl" (SnapshotSelect + UI generator overrides)
+    snapshots: [],             // named plugin states: [{ id, name, state }]  (state = design state or null)
+    activeSnapshot: null,      // id of the snapshot being edited (null = the default state is being edited)
+    defaultState: null,        // stored default state while a snapshot is active
     layoutState: null,
     scripts: [{ name: 'main.lua', code: '' }],
     scriptOrder: ['main.lua'],   // export order of the scripts (names)
@@ -68,14 +72,18 @@ function newGuid() {
   });
 }
 
-function normalizeProject(p) {
+// ---------- design state (everything Q-SYS rebuilds from the properties) ----------
+// A snapshot stores exactly these fields — they feed the props-driven reserved
+// functions GetControls / GetControlLayout / GetPages / GetPins / GetComponents /
+// GetWiring / GetPrettyName / GetColor.
+var STATE_FIELDS = ['prettyName', 'color', 'pages', 'activePage', 'controls', 'layout',
+  'graphics', 'layerOrder', 'pins', 'components', 'wiringText', 'process'];
+
+function cloneJson(o) { return JSON.parse(JSON.stringify(o === undefined ? null : o)); }
+
+// normalise the design-state fields of p (fills defaults) -> fresh state object
+function normalizeStateFields(p) {
   p = p || {};
-  const info = Object.assign({
-    Name: 'My Plugin', Version: '1.0', BuildVersion: '1.0.0.0', Id: '',
-    Description: '', ShowDebug: false, Author: '', Manufacturer: '', Model: '',
-    IsManaged: false, Type: '', ExcludeLicense: false, Width: 400, Height: 300
-  }, p.info || {});
-  if (!info.Id || !String(info.Id).trim()) info.Id = newGuid();
   const pages = Array.isArray(p.pages) && p.pages.length
     ? p.pages.map(x => ({ Name: String(x.Name || 'Page') }))
     : [{ Name: 'Page 1' }];
@@ -105,6 +113,33 @@ function normalizeProject(p) {
     if (c2.IndicatorType) c2.IndicatorType = migrateIndicatorType(c2.IndicatorType);
     return c2;
   });
+  return {
+    prettyName: p.prettyName || '',
+    color: p.color || '#666666',
+    pages: pages,
+    activePage: pages.some(x => x.Name === p.activePage) ? p.activePage : firstPage,
+    controls: controls,
+    layout: layout,
+    graphics: graphics,
+    layerOrder: Array.isArray(p.layerOrder) ? p.layerOrder.slice() : [],
+    pins: cloneJson(Array.isArray(p.pins) ? p.pins : []),
+    components: cloneJson(Array.isArray(p.components) ? p.components : []),
+    wiringText: p.wiringText || '',
+    process: {
+      nodes: cloneJson(Array.isArray(p.process && p.process.nodes) ? p.process.nodes : []),
+      links: cloneJson(Array.isArray(p.process && p.process.links) ? p.process.links : [])
+    }
+  };
+}
+
+function normalizeProject(p) {
+  p = p || {};
+  const info = Object.assign({
+    Name: 'My Plugin', Version: '1.0', BuildVersion: '1.0.0.0', Id: '',
+    Description: '', ShowDebug: false, Author: '', Manufacturer: '', Model: '',
+    IsManaged: false, Type: '', ExcludeLicense: false, Width: 400, Height: 300
+  }, p.info || {});
+  if (!info.Id || !String(info.Id).trim()) info.Id = newGuid();
   const properties = (Array.isArray(p.properties) ? p.properties : []).map(pr => {
     const pr2 = Object.assign({}, pr);
     if (pr2.Type === 'text') pr2.Type = 'string';
@@ -114,31 +149,72 @@ function normalizeProject(p) {
   const scripts = (Array.isArray(p.scripts) && p.scripts.length)
     ? p.scripts.map(s => ({ name: s.name || 'script.lua', code: s.code || '' }))
     : (p.runtime ? [{ name: 'main.lua', code: p.runtime }] : [{ name: 'main.lua', code: '' }]);
+  const st = normalizeStateFields(p);
+  // named snapshots (the default state lives in the live fields / defaultState)
+  const snaps = [];
+  (Array.isArray(p.snapshots) ? p.snapshots : []).forEach((s, i) => {
+    if (!s || typeof s !== 'object') return;
+    const name = uniqueSnapshotName(s.name || ('Snapshot ' + (i + 1)), snaps, null);
+    if (!name) return;
+    const id = s.id ? String(s.id) : ('s_' + i + '_' + Date.now().toString(36));
+    if (snaps.some(x => x.id === id)) return;
+    const state = (s.state && typeof s.state === 'object') ? normalizeStateFields(s.state) : null;
+    snaps.push({ id: id, name: name, state: state });
+  });
+  // invariant: activeSnapshot is only valid when defaultState exists (else the
+  // live fields are the default state and the marker is dropped)
+  const active = (typeof p.activeSnapshot === 'string' && p.activeSnapshot && p.defaultState &&
+                  snaps.some(s => s.id === p.activeSnapshot)) ? p.activeSnapshot : null;
+  const defaultState = active ? normalizeStateFields(p.defaultState) : null;
+  // Property Ctrl: old projects stored just the BODY of SnapshotSelect(props) in
+  // snapshotSelectCode — wrap it into a function (the tab now holds complete functions)
+  let propCtrlCode = (p.propertyCtrlCode == null) ? '' : String(p.propertyCtrlCode);
+  if (p.propertyCtrlCode == null && p.snapshotSelectCode && String(p.snapshotSelectCode).trim()) {
+    const bodyLines = String(p.snapshotSelectCode).replace(/\s+$/, '').split(/\r?\n/);
+    const lastCode = bodyLines.slice().reverse().find(l => l.trim() && !/^\s*--/.test(l)) || '';
+    if (!/^\s*return\b/.test(lastCode)) bodyLines.push('  return "Default"');
+    propCtrlCode = 'function SnapshotSelect(props)\n' + bodyLines.join('\n') + '\nend';
+  }
   return {
     info: info,
-    prettyName: p.prettyName || '',
-    color: p.color || '#666666',
-    pages: pages,
-    activePage: pages.some(x => x.Name === p.activePage) ? p.activePage : firstPage,
-    controls: controls,
+    prettyName: st.prettyName,
+    color: st.color,
+    pages: st.pages,
+    activePage: st.activePage,
+    controls: st.controls,
     properties: properties,
-    layout: layout,
-    graphics: graphics,
-    layerOrder: Array.isArray(p.layerOrder) ? p.layerOrder : [],
-    pins: Array.isArray(p.pins) ? p.pins : [],
-    components: Array.isArray(p.components) ? p.components : [],
-    wiringText: p.wiringText || '',
+    layout: st.layout,
+    graphics: st.graphics,
+    layerOrder: st.layerOrder,
+    pins: st.pins,
+    components: st.components,
+    wiringText: st.wiringText,
     rectifyCode: p.rectifyCode || '',
     preludeCode: p.preludeCode || '',
+    propertyCtrlCode: propCtrlCode,
+    snapshots: snaps,
+    activeSnapshot: active,
+    defaultState: defaultState,
     layoutState: p.layoutState || null,
     runtime: p.runtime || '',
     scripts: scripts,
     scriptOrder: normalizeScriptOrder(scripts, p.scriptOrder),
-    process: {
-      nodes: Array.isArray(p.process && p.process.nodes) ? p.process.nodes : [],
-      links: Array.isArray(p.process && p.process.links) ? p.process.links : []
-    }
+    process: st.process
   };
+}
+
+// unique snapshot name: trims, refuses "Default", appends " 2", " 3" … on duplicates
+function uniqueSnapshotName(base, list, skipId) {
+  const taken = {};
+  (list || []).forEach(s => {
+    if (skipId && s.id === skipId) return;
+    taken[String(s.name || '').trim().toLowerCase()] = 1;
+  });
+  let n = String(base == null ? '' : base).trim();
+  if (!n || n.toLowerCase() === 'default') n = 'Snapshot';
+  let out = n, i = 2;
+  while (taken[out.toLowerCase()]) out = n + ' ' + (i++);
+  return out;
 }
 
 // Project.scriptOrder = export order (array of script names). Missing / unknown
@@ -152,6 +228,7 @@ function normalizeScriptOrder(scripts, order) {
 }
 
 function getProject() {
+  commitActiveSnapshot();   // the live fields are the working copy of the active state
   removeAsterisk();
   return Project;
 }
@@ -188,6 +265,119 @@ window.addEventListener('message', function (event) {
 
 function clearWorkspace() {
   setProject(normalizeProject(null));
+}
+
+// ---------- Snapshots (named plugin states) ----------
+// The live fields (STATE_FIELDS) are the working copy of the state being edited:
+// the default state (activeSnapshot = null) or the active snapshot. The default
+// state is kept in defaultState while a snapshot is active, so switching never
+// loses work. commitActiveSnapshot() writes the working copy into the active slot.
+function stateFieldsFromProject(p) {
+  const out = {};
+  STATE_FIELDS.forEach(function (k) { out[k] = cloneJson(p[k] === undefined ? null : p[k]); });
+  return out;
+}
+
+function applyStateFields(st) {
+  STATE_FIELDS.forEach(function (k) { Project[k] = cloneJson(st[k]); });
+}
+
+function getSnapshot(id) {
+  if (!id) return null;
+  return (Project.snapshots || []).find(function (s) { return s.id === id; }) || null;
+}
+
+function commitActiveSnapshot() {
+  if (!Project || !Project.activeSnapshot) return;
+  const s = getSnapshot(Project.activeSnapshot);
+  if (!s) { Project.activeSnapshot = null; Project.defaultState = null; return; }
+  s.state = stateFieldsFromProject(Project);
+}
+
+function addSnapshot(name) {
+  const snaps = Project.snapshots || (Project.snapshots = []);
+  const id = 's_' + Date.now().toString(36) + Math.floor(Math.random() * 46656).toString(36);
+  const entry = { id: id, name: uniqueSnapshotName(name || ('Snapshot ' + (snaps.length + 1)), snaps, null), state: null };
+  snaps.push(entry);
+  saveWorkSteps();
+  broadcast('projectChanged');
+  return id;
+}
+
+function renameSnapshot(id, name) {
+  const s = getSnapshot(id);
+  if (!s) return;
+  const n = uniqueSnapshotName(name, Project.snapshots, id);
+  if (!n || n === s.name) return;
+  s.name = n;
+  saveWorkSteps();
+  broadcast('projectChanged');
+}
+
+// Save: store the current working state into this snapshot slot
+function saveSnapshot(id) {
+  const s = getSnapshot(id);
+  if (!s) return;
+  s.state = stateFieldsFromProject(Project);
+  saveWorkSteps();
+  broadcast('projectChanged');
+}
+
+// Clear: empty the slot (the active snapshot falls back to the default state)
+function clearSnapshot(id) {
+  const s = getSnapshot(id);
+  if (!s) return;
+  if (Project.activeSnapshot === id) activateSnapshot(null);
+  s.state = null;
+  saveWorkSteps();
+  broadcast('projectChanged');
+}
+
+function removeSnapshot(id) {
+  const s = getSnapshot(id);
+  if (!s) return;
+  if (Project.activeSnapshot === id) activateSnapshot(null);
+  Project.snapshots = (Project.snapshots || []).filter(function (x) { return x.id !== id; });
+  saveWorkSteps();
+  broadcast('projectChanged');
+}
+
+// Activate: switch the editor to a snapshot (null = default state). The state we
+// leave is committed automatically, so nothing is lost. Undo covers the switch.
+function activateSnapshot(id) {
+  if (id === 'default') id = null;
+  id = id || null;
+  const cur = Project.activeSnapshot || null;
+  if (cur === id) return;
+  if (id && !getSnapshot(id)) return;
+  commitActiveSnapshot();
+  if (!id) {
+    const def = Project.defaultState || stateFieldsFromProject(Project);
+    applyStateFields(def);
+    Project.defaultState = null;
+    Project.activeSnapshot = null;
+  } else {
+    if (!cur) Project.defaultState = stateFieldsFromProject(Project);
+    const s = getSnapshot(id);
+    applyStateFields(s.state || Project.defaultState || stateFieldsFromProject(Project));
+    Project.activeSnapshot = id;
+  }
+  // keep selection consistent with the new state
+  selectedKeys = selectedKeys.filter(function (k) { return elementByKey(k); });
+  var ids = {};
+  ((Project.process && Project.process.nodes) || []).forEach(function (n) { ids[String(n.id)] = true; });
+  processSelection = processSelection.filter(function (x) { return ids[String(x)]; });
+  window.__projectGen = (window.__projectGen || 0) + 1;   // UI Editor re-fits the view
+  saveWorkSteps();
+  broadcast('projectChanged');
+  broadcast('selectionChanged');
+}
+
+// opens the Script Editor tab that decides which snapshot applies / generates the UI
+function openPropertyCtrlTab() {
+  if (typeof menuPaneFocus === 'function') menuPaneFocus('script');
+  const se = (typeof SCRIPTS === 'function') ? SCRIPTS() : null;
+  if (se && typeof se.showPropertyCtrlTab === 'function') se.showPropertyCtrlTab();
 }
 
 // ---------- dirty flag ----------
@@ -506,8 +696,6 @@ function setElementInvisible(key, invisible) {
 var uiClipboard = [];      // [{ kind:'ctrl', ctrl:{…}, layout:{…} } | { kind:'gfx', gfx:{…} }]
 var uiPasteCount = 0;      // each paste of the same clipboard shifts a bit further
 
-function cloneJson(o) { return JSON.parse(JSON.stringify(o)); }
-
 function copySelection() {
   const keys = selectedKeys.slice();
   const items = [];
@@ -599,7 +787,7 @@ function setInfo(field, value) {
 
 // ---------- plugin-level settings (GetPrettyName / GetColor / GetPins / GetComponents / GetWiring / RectifyProperties) ----------
 function setPluginField(key, value) {
-  if (!['prettyName', 'color', 'rectifyCode', 'preludeCode'].includes(key)) return;
+  if (!['prettyName', 'color', 'rectifyCode', 'preludeCode', 'propertyCtrlCode'].includes(key)) return;
   Project[key] = value == null ? '' : value;
   markDirty();
   saveWorkSteps();
@@ -977,9 +1165,11 @@ function exportPlugEncrypted() { ipcRenderer.send('exportPlugEncrypted'); }
 function startScreen() { ipcRenderer.send('startScreen'); }
 function openLicenses() { ipcRenderer.send('openLicenses'); }
 function openDocs() { ipcRenderer.send('openDocs'); }
+function openDocsAt(anchor) { ipcRenderer.send('openDocs', anchor || 'intro'); }
 
 function getExportLua() {
   if (!Project) return '';
+  commitActiveSnapshot();   // export the current working state, never a stale slot
   try {
     return buildLua(Project);
   } catch (e) {

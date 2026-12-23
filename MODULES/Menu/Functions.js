@@ -104,6 +104,12 @@ function scriptSnippet(key) {
   if (se && se.insertSnippet) se.insertSnippet(key);
 }
 
+// --- Property Ctrl functions (fixed names; inserted into the Property Ctrl tab) ---
+function propCtrlFn(name) {
+  var se = MW().getElementById('ScriptEditor').contentWindow;
+  if (se && se.insertPropCtrlFunction) se.insertPropCtrlFunction(name);
+}
+
 // Delete removes the selected element(s)
 document.addEventListener('keydown', function (event) {
   if (event.key === 'Delete') GFXW().deleteSelected();

@@ -237,6 +237,71 @@ function bindPropDetail() {
   });
 }
 
+// ---------- Snapshots ----------
+function snapSummaryText(st) {
+  const ctrls = Array.isArray(st.controls) ? st.controls.length : 0;
+  const pages = Array.isArray(st.pages) ? st.pages.length : 0;
+  const gfx = Array.isArray(st.graphics) ? st.graphics.length : 0;
+  return ctrls + ' ctrl \u00b7 ' + pages + (pages === 1 ? ' page' : ' pages') + ' \u00b7 ' + gfx + ' gfx';
+}
+
+function renderSnapshots() {
+  const tb = document.querySelector('#snapTable tbody');
+  if (!tb) return;
+  tb.innerHTML = '';
+  const p = P();
+  const active = p.activeSnapshot || '';
+  const rows = [{ id: '', name: 'Default', fixed: true }]
+    .concat((p.snapshots || []).map(s => ({ id: s.id, name: s.name, fixed: false })));
+  rows.forEach(row => {
+    const entry = row.fixed ? null : (p.snapshots || []).find(s => s.id === row.id);
+    const st = row.fixed ? (active ? p.defaultState : p) : (entry ? entry.state : null);
+    const on = (active || '') === (row.id || '');
+    const tr = document.createElement('tr');
+    if (on) tr.className = 'snap-active';
+    tr.innerHTML =
+      '<td><input type="radio" class="snap-use" name="snapActive"' + (on ? ' checked' : '') +
+        ' title="Edit this state in the workspace"></td>' +
+      '<td><input type="text" class="snap-name" value="' + esc(row.name) + '"' + (row.fixed ? ' disabled' : '') + '></td>' +
+      '<td class="snap-status">' + (st
+        ? '<span class="snap-dot on"></span>Saved <span class="snap-sum">' + esc(snapSummaryText(st)) + '</span>'
+        : '<span class="snap-dot"></span>Empty') + '</td>' +
+      (row.fixed ? '<td></td><td></td>' :
+        '<td><button class="mini-btn snap-save" title="Store the current editor state in this snapshot">Save</button></td>' +
+        '<td><button class="mini-btn snap-clear" title="Empty this snapshot"' + (st ? '' : ' disabled') + '>Clear</button></td>') +
+      '<td>' + (row.fixed ? '' : '<button class="danger snap-del" title="Delete snapshot">&#x2715;</button>') + '</td>';
+    tb.appendChild(tr);
+
+    tr.querySelector('.snap-use').addEventListener('change', () => {
+      if ((P().activeSnapshot || '') === (row.id || '')) return;
+      selfEdit();
+      TOP.activateSnapshot(row.id || null);
+      renderSnapshots();
+    });
+    if (row.fixed) return;
+    tr.querySelector('.snap-name').addEventListener('change', ev => {
+      selfEdit();
+      TOP.renameSnapshot(row.id, ev.target.value);
+      renderSnapshots();
+    });
+    tr.querySelector('.snap-save').addEventListener('click', () => {
+      selfEdit();
+      TOP.saveSnapshot(row.id);
+      renderSnapshots();
+    });
+    tr.querySelector('.snap-clear').addEventListener('click', () => {
+      selfEdit();
+      TOP.clearSnapshot(row.id);
+      renderSnapshots();
+    });
+    tr.querySelector('.snap-del').addEventListener('click', () => {
+      selfEdit();
+      TOP.removeSnapshot(row.id);
+      renderSnapshots();
+    });
+  });
+}
+
 // ---------- Pins ----------
 function renderPins() {
   const tb = document.querySelector('#pinTable tbody');
@@ -272,6 +337,7 @@ function renderPins() {
 function projectChanged() {
   if (Date.now() < selfEditUntil) return; // own edit: DOM already matches the data
   renderInfo();
+  renderSnapshots();
   renderPropTable();
   renderPins();
 }
@@ -306,7 +372,22 @@ window.addEventListener('DOMContentLoaded', () => {
     selfEdit();
     TOP.setPluginField('rectifyCode', document.getElementById('i-Rectify').value);
   });
+  document.getElementById('btnAddSnapshot').addEventListener('click', () => {
+    selfEdit();
+    TOP.addSnapshot();
+    renderSnapshots();
+    const rows = document.querySelectorAll('#snapTable tbody tr');
+    const last = rows[rows.length - 1];
+    if (last) { const inp = last.querySelector('.snap-name'); if (inp) { inp.focus(); inp.select(); } }
+  });
+  document.getElementById('btnSnapHelp').addEventListener('click', () => {
+    TOP.openDocsAt('snapshots');
+  });
+  document.getElementById('btnOpenSnapTab').addEventListener('click', () => {
+    TOP.openPropertyCtrlTab();
+  });
   renderInfo();
+  renderSnapshots();
   renderPropTable();
   renderPins();
 });

@@ -11,6 +11,11 @@
   function scriptIndex(name) {
     return Project.scripts.findIndex(s => s.name === name);
   }
+  function snapByRef(ref) {
+    if (ref == null) return null;
+    const snaps = Project.snapshots || [];
+    return snaps.find(s => s.id === ref || s.name === ref) || null;
+  }
 
   // ---------- state ----------
   function getState() {
@@ -43,6 +48,14 @@
       scriptOrder: (Project.scriptOrder || []).slice(),
       rectifyCode: Project.rectifyCode || '',
       preludeCode: Project.preludeCode || '',
+      propertyCtrlCode: Project.propertyCtrlCode || '',
+      propertyCtrlFunctions: luaCheck(Project.propertyCtrlCode || '').functions.map(f => f.name),
+      activeSnapshot: Project.activeSnapshot || null,
+      snapshots: (Project.snapshots || []).map(s => ({
+        id: s.id, name: s.name, active: Project.activeSnapshot === s.id, saved: !!s.state,
+        controls: s.state ? (s.state.controls || []).length : 0,
+        pages: s.state ? (s.state.pages || []).length : 0
+      })),
       layerOrder: Project.layerOrder
     };
   }
@@ -71,26 +84,81 @@
   }
 
   // ---------- validation (structural) ----------
+  // validates one design state (the live project fields or a stored snapshot)
+  // opts.skipControls / skipGraphics / skipPins: those parts come from Property Ctrl
+  // overrides, so the visual state is only a preview and its checks are skipped
+  function validateState(st, label, add, opts) {
+    opts = opts || {};
+    const controls = st.controls || [];
+    const layout = st.layout || {};
+    const pageNames = (st.pages || []).map(p => p.Name);
+    if (!opts.skipControls) {
+      controls.forEach(c => {
+        // controls without a layout entry are valid (hidden / runtime-only controls)
+        if (!layout[c.Name]) add('warn', label + 'control "' + c.Name + '" has no layout entry');
+        if (c.CountSource === 'property') {
+          if (!c.CountProperty) add('error', label + 'control "' + c.Name + '" uses CountSource=property without CountProperty');
+          else if (propIndex(c.CountProperty) < 0) add('error', label + 'control "' + c.Name + '" references missing property "' + c.CountProperty + '"');
+        }
+      });
+      Object.keys(layout).forEach(k => {
+        const l = layout[k];
+        if (!controls.some(c => c.Name === k)) add('warn', label + 'layout entry "' + k + '" has no control');
+        if (l.Page && pageNames.indexOf(l.Page) < 0) add('error', label + 'layout "' + k + '" is on unknown page "' + l.Page + '"');
+        if (!Array.isArray(l.Position) || l.Position.length < 2) add('warn', label + 'layout "' + k + '" has no Position');
+        if (!Array.isArray(l.Size) || l.Size.length < 2) add('warn', label + 'layout "' + k + '" has no Size');
+      });
+      const seen = {};
+      controls.forEach(c => {
+        if (seen['c:' + c.Name]) add('error', label + 'duplicate control name "' + c.Name + '"');
+        seen['c:' + c.Name] = 1;
+      });
+    }
+    if (!opts.skipGraphics) {
+      (st.graphics || []).forEach((g, i) => {
+        if (g.Page && pageNames.indexOf(g.Page) < 0) add('error', label + 'graphic #' + i + ' is on unknown page "' + g.Page + '"');
+      });
+    }
+    if (!opts.skipPins) (st.pins || []).forEach((p, i) => { if (!p.Name) add('error', label + 'pin #' + i + ' has no name'); });
+  }
+
+  // string literals of `return "…"` / `return '…'` statements (selector check)
+  function returnLiterals(code) {
+    const out = [];
+    const res = [/\breturn\s+"((?:[^"\\]|\\.)*)"/g, /\breturn\s+'((?:[^'\\]|\\.)*)'/g];
+    res.forEach(re => {
+      let m;
+      while ((m = re.exec(code))) out.push(m[1].replace(/\\(["'])/g, '$1'));
+    });
+    return out;
+  }
+
   function validate() {
     const issues = [];
     const add = (level, message) => issues.push({ level: level, message: message });
-    const pageNames = Project.pages.map(p => p.Name);
 
-    Project.controls.forEach(c => {
-      // controls without a layout entry are valid (hidden / runtime-only controls)
-      if (!Project.layout[c.Name]) add('warn', 'control "' + c.Name + '" has no layout entry');
-      if (c.CountSource === 'property') {
-        if (!c.CountProperty) add('error', 'control "' + c.Name + '" uses CountSource=property without CountProperty');
-        else if (propIndex(c.CountProperty) < 0) add('error', 'control "' + c.Name + '" references missing property "' + c.CountProperty + '"');
+    // Property Ctrl (design-time Lua: SnapshotSelect + generator overrides)
+    const pcCode = String(Project.propertyCtrlCode || '');
+    const pcCheck = luaCheck(pcCode);
+    const pcFns = pcCheck.functions.map(f => f.name);
+    if (pcCode.trim()) {
+      if (!pcCheck.ok) add('error', 'Property Ctrl: Lua syntax error — ' + pcCheck.error);
+      else {
+        if (pcFns.indexOf('GetProperties') >= 0) add('warn', 'GetProperties is defined in Property Ctrl — the properties come from Plugin Setup (the generated GetProperties wins)');
+        if (pcFns.indexOf('RectifyProperties') >= 0) add('warn', 'RectifyProperties is defined in Property Ctrl — use the RectifyProperties tab instead');
+        const hasLayout = pcFns.indexOf('GetControlLayout') >= 0;
+        if (!hasLayout && pcFns.indexOf('GetControls') >= 0) add('warn', 'GetControls is defined in Property Ctrl without GetControlLayout — the generated layout still references the visual control names');
+        if (!hasLayout && pcFns.indexOf('GetPages') >= 0) add('warn', 'GetPages is defined in Property Ctrl without GetControlLayout — the generated layout still uses the visual pages');
       }
-    });
-    Object.keys(Project.layout).forEach(k => {
-      const l = Project.layout[k];
-      if (!findControl(k)) add('warn', 'layout entry "' + k + '" has no control');
-      if (l.Page && pageNames.indexOf(l.Page) < 0) add('error', 'layout "' + k + '" is on unknown page "' + l.Page + '"');
-      if (!Array.isArray(l.Position) || l.Position.length < 2) add('warn', 'layout "' + k + '" has no Position');
-      if (!Array.isArray(l.Size) || l.Size.length < 2) add('warn', 'layout "' + k + '" has no Size');
-    });
+    }
+    // overridden functions replace the generated blocks — the visual state is then
+    // only a preview, so its control/layout/graphics/pin checks are skipped
+    const visOpts = {
+      skipControls: pcFns.indexOf('GetControls') >= 0 || pcFns.indexOf('GetControlLayout') >= 0,
+      skipGraphics: pcFns.indexOf('GetControlLayout') >= 0,
+      skipPins: pcFns.indexOf('GetPins') >= 0
+    };
+    validateState(Project, '', add, visOpts);
 
     const seen = {};
     Project.properties.forEach(p => {
@@ -103,18 +171,43 @@
         else if (Number(p.Min) > Number(p.Max)) add('error', 'property "' + p.Name + '" has Min > Max');
       }
     });
-    Project.controls.forEach(c => {
-      if (seen['c:' + c.Name]) add('error', 'duplicate control name "' + c.Name + '"');
-      seen['c:' + c.Name] = 1;
-    });
-
-    Project.graphics.forEach((g, i) => {
-      if (g.Page && pageNames.indexOf(g.Page) < 0) add('error', 'graphic #' + i + ' is on unknown page "' + g.Page + '"');
-    });
-    Project.pins.forEach((p, i) => { if (!p.Name) add('error', 'pin #' + i + ' has no name'); });
     if (!Project.scripts.length) add('warn', 'no scripts');
     if (!Project.info.Name) add('error', 'plugin Name is empty');
     if (!Project.info.Id) add('error', 'plugin Id (GUID) is empty');
+
+    // snapshots: the default state (when a snapshot is active) and every stored snapshot
+    const snaps = Project.snapshots || [];
+    if (Project.activeSnapshot && Project.defaultState) validateState(Project.defaultState, 'default state: ', add, visOpts);
+    const names = {};
+    snaps.forEach(s => {
+      const nm = String(s.name || '').trim();
+      if (!nm) add('error', 'snapshot has an empty name');
+      if (/^default$/i.test(nm)) add('error', 'snapshot name "Default" is reserved');
+      const key = nm.toLowerCase();
+      if (names[key]) add('error', 'duplicate snapshot name "' + nm + '"');
+      names[key] = 1;
+      if (!s.state) add('warn', 'snapshot "' + nm + '" is empty — SnapshotSelect falls back to "Default" for it');
+      else validateState(s.state, 'snapshot "' + nm + '": ', add, visOpts);
+    });
+    if (snaps.length) {
+      const selFn = pcCheck.functions.find(f => f.name === 'SnapshotSelect');
+      if (!selFn) {
+        if (snaps.some(s => s.state)) add('warn', 'snapshots exist but SnapshotSelect is not defined in Property Ctrl — only the Default state is exported');
+      } else {
+        const selSrc = pcCode.slice(selFn.start, selFn.end);
+        const lits = returnLiterals(selSrc);
+        lits.forEach(l => {
+          if (l === 'Default') return;
+          if (!snaps.some(s => s.name === l)) add('warn', 'SnapshotSelect returns "' + l + '" which is not a snapshot name');
+        });
+        const dynamic = /\.\./.test(selSrc);
+        if (lits.length && !dynamic) {
+          snaps.forEach(s => {
+            if (s.state && lits.indexOf(s.name) < 0) add('info', 'snapshot "' + s.name + '" is never returned by SnapshotSelect (unless returned dynamically)');
+          });
+        }
+      }
+    }
     return issues;
   }
 
@@ -347,7 +440,49 @@
       case 'set_plugin': {
         const f = op.fields || {};
         Object.keys(f).forEach(k => setPluginField(k, f[k]));
-        return { prettyName: Project.prettyName, color: Project.color, rectifyCode: Project.rectifyCode, preludeCode: Project.preludeCode };
+        return { prettyName: Project.prettyName, color: Project.color, rectifyCode: Project.rectifyCode, preludeCode: Project.preludeCode, propertyCtrlCode: Project.propertyCtrlCode };
+      }
+      case 'add_snapshot': {
+        const id = addSnapshot(op.name);
+        const s = (Project.snapshots || []).find(x => x.id === id);
+        return { id: id, name: s ? s.name : '' };
+      }
+      case 'rename_snapshot': {
+        const s = snapByRef(op.snapshot);
+        if (!s) throw new Error('snapshot not found: ' + op.snapshot);
+        renameSnapshot(s.id, op.name);
+        const after = (Project.snapshots || []).find(x => x.id === s.id);
+        return { id: s.id, name: after ? after.name : s.name };
+      }
+      case 'save_snapshot': {
+        const s = snapByRef(op.snapshot);
+        if (!s) throw new Error('snapshot not found: ' + op.snapshot);
+        saveSnapshot(s.id);
+        return { id: s.id, name: s.name, saved: true };
+      }
+      case 'clear_snapshot': {
+        const s = snapByRef(op.snapshot);
+        if (!s) throw new Error('snapshot not found: ' + op.snapshot);
+        clearSnapshot(s.id);
+        return { id: s.id, name: s.name, saved: false };
+      }
+      case 'remove_snapshot': {
+        const s = snapByRef(op.snapshot);
+        if (!s) throw new Error('snapshot not found: ' + op.snapshot);
+        removeSnapshot(s.id);
+        return { removed: s.name };
+      }
+      case 'activate_snapshot': {
+        const ref = op.snapshot;
+        const s = (ref == null || ref === 'Default' || ref === 'default') ? null : snapByRef(ref);
+        if (ref != null && ref !== 'Default' && ref !== 'default' && !s) throw new Error('snapshot not found: ' + ref);
+        activateSnapshot(s ? s.id : null);
+        return { activeSnapshot: Project.activeSnapshot || null };
+      }
+      case 'set_property_ctrl':
+      case 'set_snapshot_select': {
+        setPluginField('propertyCtrlCode', op.code == null ? '' : op.code);
+        return { propertyCtrlCode: Project.propertyCtrlCode, functions: luaCheck(Project.propertyCtrlCode || '').functions.map(f => f.name) };
       }
       case 'add_property': return addPropertyOp(op);
       case 'update_property': return updatePropertyOp(op);

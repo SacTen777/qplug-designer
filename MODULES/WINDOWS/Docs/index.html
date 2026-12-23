@@ -257,11 +257,11 @@
       <!-- ============================== PLUGIN PROPERTIES ============================== -->
       <section id="plugin-properties" data-title="Plugin Setup">
         <h1>Plugin Setup</h1>
-        <p>This pane contains everything that belongs to the plugin as a whole: the plugin info, the user-configurable
-          properties, the pins and the export buttons.</p>
+        <p>This pane contains everything that belongs to the plugin as a whole: the plugin info, snapshots, the
+          user-configurable properties, the pins and the export buttons.</p>
         <figure>
           <img src="img/plugin-properties.png" alt="Plugin Setup pane">
-          <figcaption>Plugin Setup: Plugin Info, Plugin Setup table and Pins.</figcaption>
+          <figcaption>Plugin Setup: Plugin Info, Snapshots, Plugin Properties and Pins.</figcaption>
         </figure>
 
         <h2>Plugin Info</h2>
@@ -286,6 +286,87 @@
           <tr><td><b>IsManaged</b></td><td>Adds the plugin to the managed inventory of the design.</td></tr>
           <tr><td><b>ExcludeLicense</b></td><td>Excludes the plugin from the license report.</td></tr>
         </table>
+
+        <h2 id="snapshots">Snapshots</h2>
+        <p>A <b>snapshot</b> is a named plugin state. It stores the complete design state that Q-SYS rebuilds from the
+          plugin properties: the controls (names, types, counts, flags), the layout (positions, sizes, styling,
+          visibility), graphics, pages and the active page, pins, the Schematic (embedded components and wiring), pretty
+          name and block colour. Snapshots are meant for plugins whose UI changes with their properties — for example a
+          mode switch that shows a different set of controls.</p>
+        <p>Snapshots are a <i>visual</i> feature: each state is designed by hand in the editors and frozen when stored.
+          Anything that has to be <i>calculated</i> from property values — loops, names that contain a channel number,
+          grids whose column count comes from a property, a page per universe … — is not a snapshot job; use the
+          <a href="#property-ctrl" data-goto="property-ctrl">Property Ctrl</a> tab for that.</p>
+
+        <h3>The snapshot table</h3>
+        <ul>
+          <li><b>Default</b> is always present: it is the normal editor state and the fallback whenever no snapshot
+            applies. It cannot be deleted.</li>
+          <li><b>+ Add snapshot</b> creates an empty slot with a generated name; rename it in the name column.</li>
+          <li>The <b>radio button</b> on the left chooses the state you are editing. Switching stores the state you leave
+            automatically, so nothing is lost; <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes the switch too. All editors (UI Editor,
+            Layers, Pages, Control Properties, Schematic) follow the active state.</li>
+          <li><b>Save</b> writes the current editor state into that snapshot — also into one that is not active (useful to
+            capture a variant while working on another state). <b>Clear</b> empties the slot; if it is the active one the
+            editor falls back to Default. <b>✕</b> deletes the snapshot.</li>
+          <li>The status column shows a green dot and <i>Saved</i> with a short summary (controls · pages · graphics), or
+            an empty dot and <i>Empty</i>. Empty snapshots are not exported.</li>
+          <li><b>Open Property Ctrl tab</b> jumps to the Script Editor tab where the selector lives.</li>
+        </ul>
+
+        <h3>Designing a state</h3>
+        <ul>
+          <li>Design the Default state as usual, add a snapshot and activate it. An empty snapshot starts as a copy of
+            the Default state — adapt it.</li>
+          <li>To hide a control or graphic that is not used in this state, click its <b>eye</b> in the Layers list.
+            Hidden controls stay in <code>GetControls</code>: pins and the runtime script stay valid, and the state
+            exports the control with <code>Style = "None"</code>. Hidden graphics are left out of the export.</li>
+          <li>Deleting a control in a state is also allowed; the exported <code>GetControls</code> then returns
+            different controls per state. Prefer hiding when the runtime script references the control.</li>
+          <li>Pages, positions, graphics and the Schematic can differ freely between states — a state with fewer pages or
+            without an embedded component is fine. The generated layout guards against a <code>page_index</code> that no
+            longer exists.</li>
+        </ul>
+
+        <h3>SnapshotSelect — which state applies</h3>
+        <p>The assignment is code: a global function <code>SnapshotSelect(props)</code> in the Script Editor tab
+          <a href="#property-ctrl" data-goto="property-ctrl">Property Ctrl</a> returns the name of the snapshot to use. It
+          receives the current properties exactly like the Q-SYS reserved functions:</p>
+        <pre><code>function SnapshotSelect(props)
+  if props["Mode"].Value == "Receive" then
+    return "Receive"
+  end
+  return "Default"
+end</code></pre>
+        <p>Any Lua is allowed — integer comparisons, loops over a count, several properties, a computed name.</p>
+
+        <h3>What the export does</h3>
+        <ul>
+          <li>Every props-driven reserved function that QPlug Designer generates (<code>GetControls</code>,
+            <code>GetControlLayout</code>, <code>GetPages</code>, <code>GetPins</code>, <code>GetComponents</code>,
+            <code>GetWiring</code>, <code>GetPrettyName</code>, <code>GetColor</code>) branches on the returned name:
+            <code>if snap == "Receive" then … else … end</code>. A function is branched only when its generated code
+            really differs between states — identical functions such as a shared <code>GetPages</code> stay a single
+            static function.</li>
+          <li>Default is the <code>else</code> branch. A selector error (<code>pcall</code>), a result that is not a
+            string, an unknown name or an empty snapshot all fall back to Default — the plugin never breaks.</li>
+          <li>Projects without snapshots (or without a selector) export exactly as before.</li>
+          <li>Functions you define yourself in <a href="#property-ctrl" data-goto="property-ctrl">Property Ctrl</a> are
+            not generated and not branched — your code decides.</li>
+          <li>The runtime block is not affected: it runs once for the live plugin and should reference controls that
+            exist in every state, or check them (<code>if Controls["X"] then … end</code>).</li>
+        </ul>
+
+        <h3>Validation and limits</h3>
+        <ul>
+          <li>The validator checks every stored state structurally (layout entries, pages, duplicate control names …),
+            warns about empty snapshots, a missing <code>SnapshotSelect</code>, and <code>return "…"</code> literals that
+            are no snapshot name.</li>
+          <li><b>Limit:</b> states are frozen designs, not rules. “Create one knob per channel, named after the channel
+            number” cannot be expressed with snapshots — that is generator work and belongs into Property Ctrl.</li>
+          <li>Snapshots duplicate graphics (including embedded images) in the project file and in each undo step — fine
+            for normal projects; keep an eye on very large, image-heavy projects with many states.</li>
+        </ul>
 
         <h2>Plugin Properties (GetProperties)</h2>
         <p>These are the fields the user sees in Q-SYS Designer's Properties panel. Add a row with
@@ -459,6 +540,87 @@ end</code></pre>
             <code>props["Level"].IsHidden = true</code>.</li>
           <li><code>return props</code> is appended automatically on export — you do not need to write it.</li>
         </ul>
+
+        <h2 id="property-ctrl">Property Ctrl tab</h2>
+        <p>The violet <b>⇄ Property Ctrl</b> tab is always present and cannot be closed. It holds free-form
+          <b>design-time Lua</b>: complete functions that receive the plugin properties, exactly like the Q-SYS reserved
+          functions. Two things happen here:</p>
+        <ul>
+          <li><code>SnapshotSelect(props)</code> decides which <a href="#snapshots" data-goto="snapshots">snapshot</a>
+            applies (see above).</li>
+          <li>Any of the reserved functions listed below, when defined here as a global function, <b>replaces</b> the
+            function that QPlug Designer would otherwise generate from the visual project.</li>
+        </ul>
+
+        <h3>Recognised functions</h3>
+        <table class="ref">
+          <tr><th>Function</th><th>Purpose</th></tr>
+          <tr><td><code>SnapshotSelect(props)</code></td><td>Returns the snapshot name for the current properties, or <code>"Default"</code>.</td></tr>
+          <tr><td><code>GetControls(props)</code></td><td>Returns the control table. Names, counts and types may be calculated from property values.</td></tr>
+          <tr><td><code>GetPages(props)</code></td><td>Returns the page table (<code>{ { name = "…" }, … }</code>).</td></tr>
+          <tr><td><code>GetControlLayout(props)</code></td><td>Returns <code>layout, graphics</code>: positions and styling per control plus all drawn elements, including the page switching.</td></tr>
+          <tr><td><code>GetPins(props)</code></td><td>Plugin pins (audio/serial) — replaces the Pins section.</td></tr>
+          <tr><td><code>GetComponents(props)</code></td><td>Embedded Q-SYS components — replaces the Schematic's components.</td></tr>
+          <tr><td><code>GetWiring(props)</code></td><td>Wiring between embedded components and plugin pins.</td></tr>
+          <tr><td><code>GetPrettyName(props)</code> / <code>GetColor(props)</code></td><td>Schematic block name / colour.</td></tr>
+        </table>
+        <p>Only global functions are detected (<code>function GetControls(props)</code> at the top level, or
+          <code>GetControls = function(props)</code>). A <code>local function</code> is invisible to Q-SYS and ignored.
+          Helper functions and constants can be written in the same tab or, when the generated blocks should use them
+          too, in <a href="#preload" data-goto="preload">Preload Code</a> (exported before this tab).</p>
+        <div class="note"><b>GetProperties</b> and <b>RectifyProperties</b> are not handled here: the property schema is
+          edited in <a href="#plugin-properties" data-goto="plugin-properties">Plugin Setup</a>, and
+          <code>RectifyProperties</code> has its own tab.</div>
+
+        <h3>Example — a UI built from properties</h3>
+        <p>This tab creates one knob per channel and one page per universe purely from the property values — no visual
+          design needed:</p>
+        <pre><code>function GetPages(props)
+  local pages = {}
+  for u = 1, props["Universe Count"].Value do
+    table.insert(pages, { name = "Universe " .. u })
+  end
+  return pages
+end
+
+function GetControls(props)
+  local ctrls = {}
+  for u = 1, props["Universe Count"].Value do
+    local first = props["Start Channel U" .. u].Value
+    local count = props["Channels U" .. u].Value
+    for i = 0, count - 1 do
+      table.insert(ctrls, { Name = "U" .. u .. " Ch " .. (first + i), ControlType = "Knob",
+                            ControlUnit = "Integer", Min = 0, Max = 255, Count = 1 })
+    end
+  end
+  return ctrls
+end</code></pre>
+
+        <h3>Rules and effects</h3>
+        <ul>
+          <li>The tab code is exported verbatim after <a href="#preload" data-goto="preload">Preload Code</a> and before
+            the generated functions. For every function defined here, QPlug Designer does <b>not</b> emit its generated
+            version (including its snapshot branching) — your function is the only one with that name.</li>
+          <li>You can mix freely: override <code>GetControls</code> and leave <code>GetPages</code> /
+            <code>GetControlLayout</code> to the visual project, or override all three. Your functions may call
+            <code>SnapshotSelect(props)</code> when you want to combine snapshots with generated parts.</li>
+          <li><b>The visual UI Editor and the Schematic are not affected.</b> They keep showing the visual design (the
+            Default state or the active snapshot) as a preview, even when <code>GetControls</code> is generated here.
+            That is intentional: use the visual editors, the code, or both.</li>
+          <li>The runtime script is unchanged: it still accesses <code>Controls["…"]</code> by name. Whatever names your
+            function returns are the contract for both the pins and the script.</li>
+          <li>A Lua syntax error is reported by the live syntax check in the editor and as a validation error.</li>
+          <li>If you override <code>GetControls</code> without also overriding <code>GetControlLayout</code>, the
+            generated layout is still exported and refers to the visual control names — the validator warns about that.
+            The same applies to <code>GetPages</code> without <code>GetControlLayout</code>.</li>
+          <li>While the tab is empty it lists every recognised function as a commented stub and nothing is exported.
+            The <b>Property Ctrl</b> group in the Script Editor ribbon inserts a real stub: into the empty tab (it replaces
+            the commented skeleton) or appended to the existing code. If the function is already defined, the editor
+            jumps to its definition instead of adding a duplicate.</li>
+        </ul>
+        <div class="note"><b>Why design-time?</b> Q-SYS creates the controls and the UI by calling these functions
+          <i>before</i> the plugin runs. The runtime block (<code>if Controls then … end</code>) can only read and write
+          controls that exist — it cannot create controls or pages.</div>
 
         <h2>Editing</h2>
         <ul>
@@ -990,6 +1152,7 @@ end</code></pre>
         </figure>
         <ul>
           <li><b>Script</b> — New Script (large tile, adds a Lua tab).</li>
+          <li><b>Property Ctrl</b> — SnapshotSelect, GetControls, GetPages, GetControlLayout, GetPins, GetComponents, GetWiring, GetPrettyName, GetColor: opens the Property Ctrl tab and inserts the function stub (replaces the empty skeleton or appends to the code; an existing definition is selected instead).</li>
           <li><b>Lua</b> — control flow, functions, table, return, print().</li>
           <li><b>Lua: Tables &amp; Strings</b> — table.insert, table.concat, string.format, pcall, require("json"/"rapidjson").</li>
           <li><b>Controls</b> — EventHandler, control aspects (.Value … .RampTime), :Trigger(), [i].Value.</li>

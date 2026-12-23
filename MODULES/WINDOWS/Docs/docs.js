@@ -19,7 +19,11 @@
         { id: 'pages', title: 'Pages', parent: 'layers-pages' }
       ]
     },
-    { id: 'plugin-properties', title: 'Plugin Setup' },
+    {
+      id: 'plugin-properties', title: 'Plugin Setup', children: [
+        { id: 'snapshots', title: 'Snapshots', parent: 'plugin-properties' }
+      ]
+    },
     {
       id: 'control-properties', title: 'Properties', children: [
         { id: 'node-properties', title: 'Process node properties', parent: 'control-properties' }
@@ -29,6 +33,7 @@
       id: 'script-editor', title: 'Script Editor', children: [
         { id: 'preload', title: 'Preload() tab', parent: 'script-editor' },
         { id: 'rectify-tab', title: 'RectifyProperties tab', parent: 'script-editor' },
+        { id: 'property-ctrl', title: 'Property Ctrl tab', parent: 'script-editor' },
         { id: 'syntax-check', title: 'Real-time syntax check', parent: 'script-editor' }
       ]
     },
@@ -231,6 +236,13 @@
   // ---------- init ----------
   renderTree();
   searchEl.addEventListener('input', applySearch);
+
+  // deep links: "#<section-or-subsection-id>" (also used by the "?" buttons in the app)
+  window.docsShow = function (id) { if (items[id]) show(id); };
+  window.addEventListener('hashchange', function () {
+    var id = (location.hash || '').replace('#', '');
+    if (items[id]) show(id);
+  });
 
   var initial = (location.hash || '').replace('#', '');
   if (!initial || !items[initial]) initial = 'intro';

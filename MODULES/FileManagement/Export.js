@@ -369,129 +369,68 @@ function parseKeyValues(text) {
 var CTRL_KNOWN_KEYS = ['Name', 'ControlType', 'Count', 'ButtonType', 'ControlUnit', 'Min', 'Max', 'IndicatorType',
   'Icon', 'IconType', 'DefaultValue', 'TextBoxStyle', 'PinStyle', 'UserPin', 'CountSource', 'CountProperty'];
 
-function buildLua(project) {
-  const info = project.info || {};
-  const pages = Array.isArray(project.pages) && project.pages.length
-    ? project.pages
-    : [{ Name: 'Page 1' }];
-  const multiPage = pages.length > 1;
-  const ranker = layerOrderIsNatural(project) ? null : makePageRanker(project);
-  const runtime = mergeScripts(orderedScripts(project)) || project.runtime || '';
+// ============================================================================
+// Snapshots (named plugin states)
+// A state holds everything Q-SYS rebuilds from the properties: controls, layout,
+// graphics, pages, pins, schematic, prettyName, color. states[0] is always the
+// default state; the rest are named snapshots with stored content.
+// SnapshotSelect(props) — user code from the "Property Ctrl" Script Editor tab —
+// decides which state applies. Every props-driven reserved function gets a name
+// dispatch, but only when the generated bodies actually differ between states.
+// ============================================================================
+function stateFromProject(project) {
+  return {
+    prettyName: project.prettyName || '',
+    color: project.color || '#666666',
+    pages: Array.isArray(project.pages) && project.pages.length ? project.pages : [{ Name: 'Page 1' }],
+    activePage: project.activePage,
+    controls: project.controls || [],
+    layout: project.layout || {},
+    graphics: project.graphics || [],
+    layerOrder: Array.isArray(project.layerOrder) ? project.layerOrder : [],
+    pins: project.pins || [],
+    components: project.components || [],
+    wiringText: project.wiringText || '',
+    process: project.process || { nodes: [], links: [] }
+  };
+}
 
+function collectExportStates(project) {
+  const active = project.activeSnapshot || null;
+  const def = (active && project.defaultState) ? project.defaultState : stateFromProject(project);
+  const states = [{ name: 'Default', state: def }];
+  (Array.isArray(project.snapshots) ? project.snapshots : []).forEach(s => {
+    if (!s || !s.state) return;
+    const name = String(s.name || '').trim();
+    if (!name || /^default$/i.test(name)) return;
+    if (states.some(x => x.name.toLowerCase() === name.toLowerCase())) return;
+    states.push({ name: name, state: s.state });
+  });
+  return states;
+}
+
+function statePages(st) {
+  return Array.isArray(st.pages) && st.pages.length ? st.pages : [{ Name: 'Page 1' }];
+}
+
+function stateWires(st) {
+  return String(st.wiringText || '').split(/\r?\n/)
+    .map(l => l.trim()).filter(Boolean)
+    .map(l => {
+      const parts = l.split('->');
+      const src = (parts[0] || '').trim();
+      const dsts = (parts[1] || '').split(',').map(s => s.trim()).filter(Boolean);
+      return src ? [src].concat(dsts) : [];
+    })
+    .filter(w => w.length);
+}
+
+// ---------- body generators (lines between the function header and the return) ----------
+function controlsBodyLines(st) {
   const L = [];
-  L.push('-- ============================================================');
-  L.push('-- Plugin Info');
-  L.push('-- ============================================================');
-  L.push('PluginInfo = {');
-  L.push('  Name = ' + luaStr(info.Name || 'My Plugin') + ',');
-  L.push('  Version = ' + luaStr(info.Version || '1.0') + ',');
-  if (info.BuildVersion) L.push('  BuildVersion = ' + luaStr(info.BuildVersion) + ',');
-  // Q-SYS Designer keys plugins by Id – an empty Id makes plugins collide
-  const pluginId = (info.Id && String(info.Id).trim()) ? info.Id : (typeof newGuid === 'function' ? newGuid() : '');
-  L.push('  Id = ' + luaStr(pluginId) + ',');
-  if (info.Author) L.push('  Author = ' + luaStr(info.Author) + ',');
-  if (info.Manufacturer) L.push('  Manufacturer = ' + luaStr(info.Manufacturer) + ',');
-  if (info.Model) L.push('  Model = ' + luaStr(info.Model) + ',');
-  if (info.Type) {
-    // Reflect type: "Reflect.Types.AudioIO" -> Type = Reflect and Reflect.Types.AudioIO or 0
-    // (the guard keeps the plugin working on Q-SYS versions without the global Reflect)
-    const t = String(info.Type).trim();
-    L.push('  Type = ' + (/^Reflect\./.test(t) ? 'Reflect and ' + t + ' or 0' : (/^Reflect\b/.test(t) ? t : luaStr(t))) + ',');
-  }
-  if (info.IsManaged) L.push('  IsManaged = true,');
-  if (info.ExcludeLicense) L.push('  ExcludeLicense = true,');
-  L.push('  Description = ' + luaStr(info.Description || '') + ',');
-  L.push('  ShowDebug = ' + luaBool(info.ShowDebug));
-  L.push('}');
-  L.push('');
-
-  // Preload: constants / helper functions / tables used by the reserved functions
-  if (project.preludeCode && String(project.preludeCode).trim()) {
-    L.push('-- ============================================================');
-    L.push('-- Preload (constants, helper functions, tables, used by the reserved functions)');
-    L.push('-- ============================================================');
-    L.push(String(project.preludeCode).replace(/\s+$/, ''));
-    L.push('');
-  }
-
-  if (project.prettyName) {
-    L.push('-- ============================================================');
-    L.push('-- Pretty Name (GetPrettyName)');
-    L.push('-- ============================================================');
-    L.push('function GetPrettyName(props)');
-    L.push('  return ' + luaStr(project.prettyName));
-    L.push('end');
-    L.push('');
-  }
-
-  const blockColor = hexToRgbTable(project.color || '#666666');
-  if (blockColor) {
-    L.push('-- ============================================================');
-    L.push('-- Plugin Color (GetColor)');
-    L.push('-- ============================================================');
-    L.push('function GetColor(props)');
-    L.push('  return ' + blockColor);
-    L.push('end');
-    L.push('');
-  }
-
-  L.push('-- ============================================================');
-  L.push('-- Properties (GetProperties)');
-  L.push('-- ============================================================');
-  L.push('function GetProperties()');
-  const props = project.properties || [];
-  if (!props.length) {
-    L.push('  -- no properties needed');
-    L.push('  return {}');
-  } else {
-    L.push('  local props = {}');
-    props.forEach(p => {
-      let type = p.Type || 'string';
-      if (type === 'text') type = 'string';
-      if (type === 'number') type = 'double';
-      const parts = ['Name = ' + luaStr(p.Name || ''), 'Type = ' + luaStr(type)];
-      if (type === 'integer' || type === 'double') {
-        parts.push('Min = ' + luaNum(p.Min, 0));
-        parts.push('Max = ' + luaNum(p.Max, 100));
-      }
-      if (type === 'enum') {
-        const choices = Array.isArray(p.Choices) && p.Choices.length ? p.Choices : ['Choice 1'];
-        parts.push('Choices = { ' + choices.map(c => luaStr(c)).join(', ') + ' }');
-      }
-      if (type === 'boolean') parts.push('Value = ' + luaBool(p.Value));
-      else if (type === 'integer' || type === 'double') parts.push('Value = ' + luaNum(p.Value, 0));
-      else parts.push('Value = ' + luaStr(p.Value == null ? '' : p.Value));
-      if (p.Header) parts.push('Header = ' + luaStr(p.Header));
-      if (p.Comment) parts.push('Comment = ' + luaStr(p.Comment));
-      if (p.Description) parts.push('Description = ' + luaStr(p.Description));
-      L.push('  table.insert(props, { ' + parts.join(', ') + ' })');
-    });
-    L.push('  return props');
-  }
-  L.push('end');
-  L.push('');
-
-  if (project.rectifyCode && String(project.rectifyCode).trim()) {
-    L.push('-- ============================================================');
-    L.push('-- RectifyProperties (dynamic property visibility)');
-    L.push('-- ============================================================');
-    L.push('function RectifyProperties(props)');
-    const rBody = String(project.rectifyCode).replace(/\s+$/, '');
-    L.push(rBody);
-    // "return props" is added automatically unless the body already returns
-    if (!/(^|\n)\s*return\s+props\b/.test(rBody)) L.push('  return props');
-    L.push('end');
-    L.push('');
-  }
-
-  L.push('-- ============================================================');
-  L.push('-- Controls (GetControls)');
-  L.push('-- ============================================================');
-  L.push('function GetControls(props)');
-  L.push('  local ctrls = {}');
-  (project.controls || []).forEach(c => {
+  (st.controls || []).forEach(c => {
     const isProp = c.CountSource === 'property' && c.CountProperty;
-    const l = (project.layout || {})[c.Name] || {};
+    const l = (st.layout || {})[c.Name] || {};
     const ct = qsysControlType(c);
     const parts = ['Name = ' + luaStr(c.Name), 'ControlType = ' + luaStr(ct)];
     if (isProp) parts.push('Count = props["' + String(c.CountProperty).replace(/"/g, '\\"') + '"].Value');
@@ -543,106 +482,351 @@ function buildLua(project) {
     });
     L.push('  table.insert(ctrls, { ' + parts.join(', ') + ' })');
   });
-  L.push('  return ctrls');
-  L.push('end');
-  L.push('');
+  return L;
+}
 
-  L.push('-- ============================================================');
-  L.push('-- Pages (GetPages)');
-  L.push('-- ============================================================');
-  L.push('local pagenames = { ' + pages.map(p => luaStr(p.Name)).join(', ') + ' }');
-  L.push('');
-  L.push('function GetPages(props)');
-  L.push('  local pages = {}');
-  pages.forEach(p => L.push('  table.insert(pages, { name = ' + luaStr(p.Name) + ' })'));
-  L.push('  return pages');
-  L.push('end');
-  L.push('');
+function pagesBodyLines(st) {
+  return statePages(st).map(p => '  table.insert(pages, { name = ' + luaStr(p.Name) + ' })');
+}
 
-  L.push('-- ============================================================');
-  L.push('-- Layout (GetControlLayout)');
-  L.push('-- ============================================================');
-  L.push('function GetControlLayout(props)');
-  L.push('  local layout = {}');
-  L.push('  local graphics = {}');
-  L.push('');
-
+// legacy = single-state export: keeps the old output byte-identical (file-level
+// pagenames, no page_index guard). Branch mode declares pagenames per state.
+function layoutBodyLines(st, legacy) {
+  const pages = statePages(st);
+  const multiPage = pages.length > 1;
+  const ranker = layerOrderIsNatural(st) ? null : makePageRanker(st);
+  const out = [];
   if (!multiPage) {
-    graphicLines(project, pages[0].Name, ranker, '  ').forEach(x => L.push(x));
-    if (ranker) L.push('');
-    layoutLines(project, pages[0].Name, ranker, '  ').forEach(x => L.push(x));
+    graphicLines(st, pages[0].Name, ranker, '  ').forEach(x => out.push(x));
+    if (ranker) out.push('');
+    layoutLines(st, pages[0].Name, ranker, '  ').forEach(x => out.push(x));
   } else {
-    L.push('  local CurrentPage = pagenames[props["page_index"].Value]');
+    if (!legacy) out.push('  local pagenames = { ' + pages.map(p => luaStr(p.Name)).join(', ') + ' }');
+    out.push('  local CurrentPage = pagenames[props["page_index"].Value]' + (legacy ? '' : ' or pagenames[1]'));
     pages.forEach((p, i) => {
-      L.push('  ' + (i === 0 ? 'if' : 'elseif') + ' CurrentPage == ' + luaStr(p.Name) + ' then');
-      graphicLines(project, p.Name, ranker, '    ').forEach(x => L.push(x));
-      layoutLines(project, p.Name, ranker, '    ').forEach(x => L.push(x));
+      out.push('  ' + (i === 0 ? 'if' : 'elseif') + ' CurrentPage == ' + luaStr(p.Name) + ' then');
+      graphicLines(st, p.Name, ranker, '    ').forEach(x => out.push(x));
+      layoutLines(st, p.Name, ranker, '    ').forEach(x => out.push(x));
     });
+    out.push('  end');
+  }
+  return out;
+}
+
+function pinsBodyLines(st) {
+  const out = [];
+  (st.pins || []).forEach(p => {
+    const parts = ['Name = ' + luaStr(p.Name || 'Pin'), 'Direction = ' + luaStr(p.Direction || 'input')];
+    if (p.Domain) parts.push('Domain = ' + luaStr(p.Domain));
+    out.push('  table.insert(pins, { ' + parts.join(', ') + ' })');
+  });
+  return out;
+}
+
+function componentsBodyLines(st) {
+  const out = [];
+  (st.components || []).forEach(c => {
+    const parts = ['Name = ' + luaStr(c.Name || 'Component'), 'Type = ' + luaStr(c.Type || 'mixer')];
+    const kv = parseKeyValues(c.Props);
+    if (kv.length) {
+      parts.push('Properties = { ' + kv.map(pair => '["' + pair[0].replace(/"/g, '\\"') + '"] = ' + luaVal(pair[1])).join(', ') + ' }');
+    }
+    out.push('  table.insert(components, { ' + parts.join(', ') + ' })');
+  });
+  return out;
+}
+
+function wiresBodyLines(st) {
+  return stateWires(st).map(w => '  table.insert(wiring, { ' + w.map(x => luaStr(x)).join(', ') + ' })');
+}
+
+// ---------- design-time Lua in the "Property Ctrl" tab ----------
+// The tab holds free-form design-time Lua (complete functions). Global functions
+// the author defines there are recognised by name: SnapshotSelect picks the
+// snapshot; the listed reserved functions override the generated blocks.
+var PROPERTY_CTRL_FNS = ['SnapshotSelect', 'GetControls', 'GetPages', 'GetControlLayout',
+  'GetPins', 'GetComponents', 'GetWiring', 'GetPrettyName', 'GetColor'];
+
+function loadLuaparse() {
+  if (typeof window !== 'undefined' && window.luaparse) return window.luaparse;
+  if (typeof require === 'function') {
+    try {
+      var p = decodeURIComponent((typeof location !== 'undefined' && location.pathname) || '');
+      if (/^\/[A-Za-z]:\//.test(p)) p = p.slice(1);            // /C:/… -> C:/…
+      const root = p.replace(/[\\/][^\\/]*$/, '');              // …/index.html -> app dir
+      if (root) return require(root.replace(/\//g, '\\') + '\\MODULES\\ScriptEditor\\lib\\luaparse.js');
+    } catch (e) { }
+  }
+  return null;
+}
+
+// parse design-time Lua -> { ok, error, functions: [{ name, start, end }] }
+// only GLOBAL top-level functions are listed (local functions are invisible to Q-SYS)
+function luaCheck(code) {
+  const src = String(code || '');
+  if (!src.trim()) return { ok: true, error: '', functions: [] };
+  const lp = loadLuaparse();
+  if (!lp) {
+    const out = [];
+    const re = /^(?:function\s+([A-Za-z_][\w]*)\s*\(|([A-Za-z_][\w]*)\s*=\s*function\b)/gm;
+    let m;
+    while ((m = re.exec(src))) out.push({ name: m[1] || m[2], start: m.index, end: src.length });
+    return { ok: true, error: '', functions: out };
+  }
+  try {
+    const ast = lp.parse(src, { ranges: true, luaVersion: '5.3' });
+    const out = [];
+    (ast.body || []).forEach(st => {
+      let name = null;
+      if (st.type === 'FunctionDeclaration' && st.identifier && st.identifier.name) name = st.identifier.name;
+      else if (st.type === 'AssignmentStatement' && Array.isArray(st.variables) && Array.isArray(st.init) &&
+               st.variables[0] && st.variables[0].type === 'Identifier' &&
+               st.init[0] && st.init[0].type === 'FunctionDeclaration') name = st.variables[0].name;
+      if (!name) return;
+      out.push({ name: name, start: st.range ? st.range[0] : 0, end: st.range ? st.range[1] : src.length });
+    });
+    return { ok: true, error: '', functions: out };
+  } catch (e) {
+    return { ok: false, error: String((e && e.message) || e), functions: [] };
+  }
+}
+
+// emit one reserved function; wraps the bodies in a snapshot dispatch only when
+// they differ between states (states[0] = Default = the else fallback)
+function pushStateFunction(L, fnName, intro, states, bodies, tail, allowBranch) {
+  const same = bodies.every(b => b.join('\n') === bodies[0].join('\n'));
+  const branched = allowBranch !== false && states.length > 1 && !same;
+  L.push('function ' + fnName + '(props)');
+  intro.forEach(x => L.push(x));
+  if (!branched) {
+    bodies[0].forEach(x => L.push(x));
+  } else {
+    L.push('  local snap = __snapshotName(props)');
+    for (let i = 1; i < states.length; i++) {
+      L.push('  ' + (i === 1 ? 'if' : 'elseif') + ' snap == ' + luaStr(states[i].name) + ' then');
+      bodies[i].forEach(x => L.push(x ? '    ' + x : x));
+    }
+    L.push('  else');
+    bodies[0].forEach(x => L.push(x ? '    ' + x : x));
     L.push('  end');
   }
-
+  tail.forEach(x => L.push(x));
+  L.push('end');
   L.push('');
-  L.push('  return layout, graphics');
+}
+
+function buildLua(project) {
+  const info = project.info || {};
+  const runtime = mergeScripts(orderedScripts(project)) || project.runtime || '';
+
+  // ---------- snapshots / states ----------
+  const states = collectExportStates(project);
+  const multiState = states.length > 1;
+  const stateOf = states.map(s => s.state);
+
+  // ---------- Property Ctrl (design-time Lua: SnapshotSelect + generator overrides) ----------
+  const propCode = String(project.propertyCtrlCode || '');
+  const propCheck = luaCheck(propCode);
+  const definedFns = {};
+  propCheck.functions.forEach(f => { definedFns[f.name] = 1; });
+  const ov = name => !!definedFns[name];
+  const hasSelector = !!definedFns['SnapshotSelect'];
+  const branchOk = multiState && hasSelector;
+
+  const bodies = {
+    controls: stateOf.map(st => controlsBodyLines(st)),
+    pages: stateOf.map(st => pagesBodyLines(st)),
+    layout: stateOf.map(st => layoutBodyLines(st, states.length === 1)),
+    pins: stateOf.map(st => pinsBodyLines(st)),
+    components: stateOf.map(st => componentsBodyLines(st)),
+    wires: stateOf.map(st => wiresBodyLines(st))
+  };
+  const anyPretty = stateOf.some(st => !!st.prettyName);
+  const prettyBodies = stateOf.map(st => ['  return ' + (st.prettyName ? luaStr(st.prettyName) : 'PluginInfo.Name')]);
+  const colorOf = st => hexToRgbTable(st.color || '#666666') || hexToRgbTable('#666666');
+  const colorBodies = stateOf.map(st => ['  return ' + colorOf(st)]);
+  const anyPins = bodies.pins.some(b => b.length);
+  const anyComponents = bodies.components.some(b => b.length);
+  const anyWires = bodies.wires.some(b => b.length);
+  const differs = arr => arr.some(b => b.join('\n') !== arr[0].join('\n'));
+  const anyDiff = (!ov('GetControls') && differs(bodies.controls)) ||
+    (!ov('GetPages') && differs(bodies.pages)) ||
+    (!ov('GetControlLayout') && differs(bodies.layout)) ||
+    (!ov('GetPins') && differs(bodies.pins)) ||
+    (!ov('GetComponents') && differs(bodies.components)) ||
+    (!ov('GetWiring') && differs(bodies.wires)) ||
+    (!ov('GetPrettyName') && anyPretty && differs(prettyBodies)) ||
+    (!ov('GetColor') && differs(colorBodies));
+  const hasBranches = branchOk && anyDiff;
+
+  const L = [];
+  L.push('-- ============================================================');
+  L.push('-- Plugin Info');
+  L.push('-- ============================================================');
+  L.push('PluginInfo = {');
+  L.push('  Name = ' + luaStr(info.Name || 'My Plugin') + ',');
+  L.push('  Version = ' + luaStr(info.Version || '1.0') + ',');
+  if (info.BuildVersion) L.push('  BuildVersion = ' + luaStr(info.BuildVersion) + ',');
+  // Q-SYS Designer keys plugins by Id – an empty Id makes plugins collide
+  const pluginId = (info.Id && String(info.Id).trim()) ? info.Id : (typeof newGuid === 'function' ? newGuid() : '');
+  L.push('  Id = ' + luaStr(pluginId) + ',');
+  if (info.Author) L.push('  Author = ' + luaStr(info.Author) + ',');
+  if (info.Manufacturer) L.push('  Manufacturer = ' + luaStr(info.Manufacturer) + ',');
+  if (info.Model) L.push('  Model = ' + luaStr(info.Model) + ',');
+  if (info.Type) {
+    // Reflect type: "Reflect.Types.AudioIO" -> Type = Reflect and Reflect.Types.AudioIO or 0
+    // (the guard keeps the plugin working on Q-SYS versions without the global Reflect)
+    const t = String(info.Type).trim();
+    L.push('  Type = ' + (/^Reflect\./.test(t) ? 'Reflect and ' + t + ' or 0' : (/^Reflect\b/.test(t) ? t : luaStr(t))) + ',');
+  }
+  if (info.IsManaged) L.push('  IsManaged = true,');
+  if (info.ExcludeLicense) L.push('  ExcludeLicense = true,');
+  L.push('  Description = ' + luaStr(info.Description || '') + ',');
+  L.push('  ShowDebug = ' + luaBool(info.ShowDebug));
+  L.push('}');
+  L.push('');
+
+  // Preload: constants / helper functions / tables used by the reserved functions
+  if (project.preludeCode && String(project.preludeCode).trim()) {
+    L.push('-- ============================================================');
+    L.push('-- Preload (constants, helper functions, tables, used by the reserved functions)');
+    L.push('-- ============================================================');
+    L.push(String(project.preludeCode).replace(/\s+$/, ''));
+    L.push('');
+  }
+
+  // Property Ctrl: design-time Lua from the Script Editor tab, emitted verbatim.
+  // Functions defined there (SnapshotSelect, GetControls, GetPages, GetControlLayout,
+  // GetPins, GetComponents, GetWiring, GetPrettyName, GetColor) replace the generated
+  // blocks below — they are detected by luaCheck().
+  if (propCode.trim()) {
+    L.push('-- ============================================================');
+    L.push('-- Property Ctrl (design-time Lua from the Script Editor tab)');
+    L.push('-- ============================================================');
+    L.push(propCode.replace(/\s+$/, ''));
+    L.push('');
+  }
+  if (hasBranches) {
+    L.push('-- resolves the snapshot name safely: a selector error falls back to "Default"');
+    L.push('local function __snapshotName(props)');
+    L.push('  if type(SnapshotSelect) ~= "function" then return "Default" end');
+    L.push('  local ok, name = pcall(SnapshotSelect, props)');
+    L.push('  if not ok or type(name) ~= "string" then return "Default" end');
+    L.push('  return name');
+    L.push('end');
+    L.push('');
+  }
+
+  if (anyPretty && !ov('GetPrettyName')) {
+    L.push('-- ============================================================');
+    L.push('-- Pretty Name (GetPrettyName)');
+    L.push('-- ============================================================');
+    pushStateFunction(L, 'GetPrettyName', [], states, prettyBodies, [], branchOk);
+  }
+
+  if (!ov('GetColor')) {
+    L.push('-- ============================================================');
+    L.push('-- Plugin Color (GetColor)');
+    L.push('-- ============================================================');
+    pushStateFunction(L, 'GetColor', [], states, colorBodies, [], branchOk);
+  }
+
+  L.push('-- ============================================================');
+  L.push('-- Properties (GetProperties)');
+  L.push('-- ============================================================');
+  L.push('function GetProperties()');
+  const props = project.properties || [];
+  if (!props.length) {
+    L.push('  -- no properties needed');
+    L.push('  return {}');
+  } else {
+    L.push('  local props = {}');
+    props.forEach(p => {
+      let type = p.Type || 'string';
+      if (type === 'text') type = 'string';
+      if (type === 'number') type = 'double';
+      const parts = ['Name = ' + luaStr(p.Name || ''), 'Type = ' + luaStr(type)];
+      if (type === 'integer' || type === 'double') {
+        parts.push('Min = ' + luaNum(p.Min, 0));
+        parts.push('Max = ' + luaNum(p.Max, 100));
+      }
+      if (type === 'enum') {
+        const choices = Array.isArray(p.Choices) && p.Choices.length ? p.Choices : ['Choice 1'];
+        parts.push('Choices = { ' + choices.map(c => luaStr(c)).join(', ') + ' }');
+      }
+      if (type === 'boolean') parts.push('Value = ' + luaBool(p.Value));
+      else if (type === 'integer' || type === 'double') parts.push('Value = ' + luaNum(p.Value, 0));
+      else parts.push('Value = ' + luaStr(p.Value == null ? '' : p.Value));
+      if (p.Header) parts.push('Header = ' + luaStr(p.Header));
+      if (p.Comment) parts.push('Comment = ' + luaStr(p.Comment));
+      if (p.Description) parts.push('Description = ' + luaStr(p.Description));
+      L.push('  table.insert(props, { ' + parts.join(', ') + ' })');
+    });
+    L.push('  return props');
+  }
   L.push('end');
   L.push('');
 
-  if (Array.isArray(project.pins) && project.pins.length) {
+  if (project.rectifyCode && String(project.rectifyCode).trim()) {
+    L.push('-- ============================================================');
+    L.push('-- RectifyProperties (dynamic property visibility)');
+    L.push('-- ============================================================');
+    L.push('function RectifyProperties(props)');
+    const rBody = String(project.rectifyCode).replace(/\s+$/, '');
+    L.push(rBody);
+    // "return props" is added automatically unless the body already returns
+    if (!/(^|\n)\s*return\s+props\b/.test(rBody)) L.push('  return props');
+    L.push('end');
+    L.push('');
+  }
+
+  if (!ov('GetControls')) {
+    L.push('-- ============================================================');
+    L.push('-- Controls (GetControls)');
+    L.push('-- ============================================================');
+    pushStateFunction(L, 'GetControls', ['  local ctrls = {}'], states, bodies.controls, ['  return ctrls'], branchOk);
+  }
+
+  if (!ov('GetPages')) {
+    L.push('-- ============================================================');
+    L.push('-- Pages (GetPages)');
+    L.push('-- ============================================================');
+    if (!multiState) {
+      // single state: keep the file-level page list of the classic export
+      L.push('local pagenames = { ' + statePages(stateOf[0]).map(p => luaStr(p.Name)).join(', ') + ' }');
+      L.push('');
+    }
+    pushStateFunction(L, 'GetPages', ['  local pages = {}'], states, bodies.pages, ['  return pages'], branchOk);
+  }
+
+  if (!ov('GetControlLayout')) {
+    L.push('-- ============================================================');
+    L.push('-- Layout (GetControlLayout)');
+    L.push('-- ============================================================');
+    pushStateFunction(L, 'GetControlLayout', ['  local layout = {}', '  local graphics = {}'], states,
+      multiState ? bodies.layout : [[''].concat(bodies.layout[0])],
+      ['', '  return layout, graphics'], branchOk);
+  }
+
+  if (anyPins && !ov('GetPins')) {
     L.push('-- ============================================================');
     L.push('-- Pins (GetPins)');
     L.push('-- ============================================================');
-    L.push('function GetPins(props)');
-    L.push('  local pins = {}');
-    project.pins.forEach(p => {
-      const parts = ['Name = ' + luaStr(p.Name || 'Pin'), 'Direction = ' + luaStr(p.Direction || 'input')];
-      if (p.Domain) parts.push('Domain = ' + luaStr(p.Domain));
-      L.push('  table.insert(pins, { ' + parts.join(', ') + ' })');
-    });
-    L.push('  return pins');
-    L.push('end');
-    L.push('');
+    pushStateFunction(L, 'GetPins', ['  local pins = {}'], states, bodies.pins, ['  return pins'], branchOk);
   }
 
-  if (Array.isArray(project.components) && project.components.length) {
+  if (anyComponents && !ov('GetComponents')) {
     L.push('-- ============================================================');
     L.push('-- Embedded Components (GetComponents)');
     L.push('-- ============================================================');
-    L.push('function GetComponents(props)');
-    L.push('  local components = {}');
-    project.components.forEach(c => {
-      const parts = ['Name = ' + luaStr(c.Name || 'Component'), 'Type = ' + luaStr(c.Type || 'mixer')];
-      const kv = parseKeyValues(c.Props);
-      if (kv.length) {
-        parts.push('Properties = { ' + kv.map(pair => '["' + pair[0].replace(/"/g, '\\"') + '"] = ' + luaVal(pair[1])).join(', ') + ' }');
-      }
-      L.push('  table.insert(components, { ' + parts.join(', ') + ' })');
-    });
-    L.push('  return components');
-    L.push('end');
-    L.push('');
+    pushStateFunction(L, 'GetComponents', ['  local components = {}'], states, bodies.components, ['  return components'], branchOk);
   }
 
-  if (project.wiringText && String(project.wiringText).trim()) {
-    // one wire per line: "source -> dest1, dest2" (destinations are separate strings)
-    const wires = String(project.wiringText).split(/\r?\n/)
-      .map(l => l.trim()).filter(Boolean)
-      .map(l => {
-        const parts = l.split('->');
-        const src = (parts[0] || '').trim();
-        const dsts = (parts[1] || '').split(',').map(s => s.trim()).filter(Boolean);
-        return src ? [src].concat(dsts) : [];
-      })
-      .filter(w => w.length);
-    if (wires.length) {
-      L.push('-- ============================================================');
-      L.push('-- Wiring (GetWiring)');
-      L.push('-- ============================================================');
-      L.push('function GetWiring(props)');
-      L.push('  local wiring = {}');
-      wires.forEach(w => L.push('  table.insert(wiring, { ' + w.map(x => luaStr(x)).join(', ') + ' })'));
-      L.push('  return wiring');
-      L.push('end');
-      L.push('');
-    }
+  if (anyWires && !ov('GetWiring')) {
+    L.push('-- ============================================================');
+    L.push('-- Wiring (GetWiring)');
+    L.push('-- ============================================================');
+    pushStateFunction(L, 'GetWiring', ['  local wiring = {}'], states, bodies.wires, ['  return wiring'], branchOk);
   }
 
   L.push('-- ============================================================');
