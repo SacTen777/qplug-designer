@@ -623,8 +623,10 @@ end</code></pre>
             the code pane. The box floats above the code, keeps its place while you keep working and stays open until you
             close it with the <b>✕</b> button (or <kbd>Esc</kbd>).
             <ul>
-              <li><b>All matches are highlighted</b> in the editor; the current one is orange and the counter next to the field
-                shows <i>“3 of 12”</i> — or <i>No results</i> when nothing matches.</li>
+              <li><b>All matches are counted and highlighted</b> in the editor (up to 600 highlighted so very large scripts stay
+                responsive); the current one is orange and the counter next to the field shows <i>“3 of 12”</i> — or
+                <i>No results</i> when nothing matches. Typing is debounced (about 0.1 s); <kbd>Enter</kbd> applies the
+                typed text immediately.</li>
               <li><b>Enter</b> / <b>↓</b> jumps to the next match, <b>Shift+Enter</b> / <b>↑</b> to the previous one (it wraps
                 around the file). <kbd>F3</kbd> / <kbd>Shift</kbd>+<kbd>F3</kbd> do the same.</li>
               <li>The toggles inside the field: <b>Aa</b> Match Case (<kbd>Alt</kbd>+<kbd>C</kbd>), <b>ab</b> Match Whole Word

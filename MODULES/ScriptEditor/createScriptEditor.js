@@ -226,7 +226,7 @@ var fw = {
   caseBtn: null, wordBtn: null, regexBtn: null,
   optCase: false, optWord: false, optRegex: false,
   matches: [], marks: [], curMark: null, cur: -1,
-  timer: null, open: false, replOpen: false
+  timer: null, inputTimer: null, open: false, replOpen: false
 };
 
 function fwEscRe(t) { return String(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
@@ -285,7 +285,11 @@ function fwInit() {
   fw.wordBtn = w.querySelector('#fwWord');
   fw.regexBtn = w.querySelector('#fwRegex');
 
-  fw.findInput.addEventListener('input', function () { fwRefresh(true); });
+  fw.findInput.addEventListener('input', function () {
+    // debounce: scanning + highlighting a big script on every single keystroke is slow
+    clearTimeout(fw.inputTimer);
+    fw.inputTimer = setTimeout(function () { fw.inputTimer = null; fwRefresh(true); }, 120);
+  });
   fw.replInput.addEventListener('input', function () { /* nothing to recompute */ });
   fw.caseBtn.addEventListener('click', function () { fwToggleOpt('case'); });
   fw.wordBtn.addEventListener('click', function () { fwToggleOpt('word'); });
@@ -298,7 +302,12 @@ function fwInit() {
   w.querySelector('#fwReplaceAll').addEventListener('click', function () { fwReplaceAll(); });
 
   fw.findInput.addEventListener('keydown', function (ev) {
-    if (ev.key === 'Enter') { ev.preventDefault(); fwStep(ev.shiftKey ? -1 : 1); }
+    if (ev.key === 'Enter') {
+      ev.preventDefault();
+      // pending debounced input? apply it now so Enter jumps with the typed query
+      if (fw.inputTimer) { clearTimeout(fw.inputTimer); fw.inputTimer = null; fwRefresh(true); }
+      fwStep(ev.shiftKey ? -1 : 1);
+    }
     else if (ev.key === 'Escape') { ev.preventDefault(); fwClose(); }
     else if (ev.altKey && ev.code === 'KeyC') { ev.preventDefault(); fwToggleOpt('case'); }
     else if (ev.altKey && ev.code === 'KeyW') { ev.preventDefault(); fwToggleOpt('word'); }
@@ -326,11 +335,16 @@ function fwInit() {
 }
 
 function fwClearMarks() {
-  for (var i = 0; i < fw.marks.length; i++) { try { fw.marks[i].clear(); } catch (e) { } }
+  var old = fw.marks;
+  if (fw.curMark) { old = old.concat([fw.curMark]); fw.curMark = null; }
   fw.marks = [];
-  if (fw.curMark) { try { fw.curMark.clear(); } catch (e) { } fw.curMark = null; }
   fw.matches = [];
   fw.cur = -1;
+  if (!old.length) return;
+  // ONE operation: every mark.clear() outside an operation re-renders its line right
+  // away — thousands of marks in a long line turn that into seconds of frozen UI
+  var clear = function () { for (var i = 0; i < old.length; i++) { try { old[i].clear(); } catch (e) { } } };
+  if (cm) cm.operation(clear); else clear();
 }
 
 function fwRenderCount(bad) {
@@ -362,7 +376,9 @@ function fwRefresh(pick) {
   }
 
   cm.operation(function () {
-    var LIMIT = 2000;
+    // highlight the first matches only — enough to see where they are, and the display
+    // update stays fast even in very large scripts (the counter still shows the total)
+    var LIMIT = 600;
     for (var i = 0; i < fw.matches.length && i < LIMIT; i++) {
       var mm = fw.matches[i];
       try {
@@ -418,6 +434,7 @@ function fwToggleOpt(name) {
   fw.caseBtn.classList.toggle('on', fw.optCase);
   fw.wordBtn.classList.toggle('on', fw.optWord);
   fw.regexBtn.classList.toggle('on', fw.optRegex);
+  if (fw.inputTimer) { clearTimeout(fw.inputTimer); fw.inputTimer = null; }
   fwRefresh(true);
 }
 
@@ -452,6 +469,7 @@ function fwClose() {
   if (!fw.el) return;
   fw.open = false;
   fw.el.hidden = true;
+  if (fw.inputTimer) { clearTimeout(fw.inputTimer); fw.inputTimer = null; }
   fwClearMarks();
   fw.countEl.textContent = '';
   cm.focus();
