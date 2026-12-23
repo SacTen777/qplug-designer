@@ -1,6 +1,6 @@
 {
   "name": "qplug-designer",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "description": "Visual designer and developer for Q-SYS Designer plugins (.qplug / .qplugx2)",
   "main": "index.js",
   "scripts": {
