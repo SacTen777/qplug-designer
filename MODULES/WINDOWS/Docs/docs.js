@@ -31,9 +31,8 @@
     },
     {
       id: 'script-editor', title: 'Script Editor', children: [
-        { id: 'preload', title: 'Preload() tab', parent: 'script-editor' },
+        { id: 'design-time', title: 'Design Time tab', parent: 'script-editor' },
         { id: 'rectify-tab', title: 'RectifyProperties tab', parent: 'script-editor' },
-        { id: 'property-ctrl', title: 'Property Ctrl tab', parent: 'script-editor' },
         { id: 'syntax-check', title: 'Real-time syntax check', parent: 'script-editor' }
       ]
     },

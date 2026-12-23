@@ -69,6 +69,9 @@ async function objectSelection(element) {
     throttleResize: 1,
     snappable: true,
     snapGap: false,
+    // no numeric snap-distance labels while dragging / resizing
+    isDisplaySnapDigit: false,
+    isDisplayInnerSnapDigit: false,
     renderDirections: ['nw', 'n', 'ne', 'w', 'e', 'sw', 's', 'se'],
     dragFocusedInput: true,
     maxSnapElementGuidelineDistance: 2000,

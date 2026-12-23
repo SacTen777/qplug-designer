@@ -47,9 +47,8 @@
       scripts: Project.scripts.map(s => ({ name: s.name, code: s.code })),
       scriptOrder: (Project.scriptOrder || []).slice(),
       rectifyCode: Project.rectifyCode || '',
-      preludeCode: Project.preludeCode || '',
-      propertyCtrlCode: Project.propertyCtrlCode || '',
-      propertyCtrlFunctions: luaCheck(Project.propertyCtrlCode || '').functions.map(f => f.name),
+      designTimeCode: Project.designTimeCode || '',
+      designTimeFunctions: luaCheck(Project.designTimeCode || '').functions.map(f => f.name),
       activeSnapshot: Project.activeSnapshot || null,
       snapshots: (Project.snapshots || []).map(s => ({
         id: s.id, name: s.name, active: Project.activeSnapshot === s.id, saved: !!s.state,
@@ -85,7 +84,7 @@
 
   // ---------- validation (structural) ----------
   // validates one design state (the live project fields or a stored snapshot)
-  // opts.skipControls / skipGraphics / skipPins: those parts come from Property Ctrl
+  // opts.skipControls / skipGraphics / skipPins: those parts come from Design Time overrides
   // overrides, so the visual state is only a preview and its checks are skipped
   function validateState(st, label, add, opts) {
     opts = opts || {};
@@ -137,18 +136,18 @@
     const issues = [];
     const add = (level, message) => issues.push({ level: level, message: message });
 
-    // Property Ctrl (design-time Lua: SnapshotSelect + generator overrides)
-    const pcCode = String(Project.propertyCtrlCode || '');
+    // Design Time (design-time Lua: helpers, SnapshotSelect + generator overrides)
+    const pcCode = String(Project.designTimeCode || '');
     const pcCheck = luaCheck(pcCode);
     const pcFns = pcCheck.functions.map(f => f.name);
     if (pcCode.trim()) {
-      if (!pcCheck.ok) add('error', 'Property Ctrl: Lua syntax error — ' + pcCheck.error);
+      if (!pcCheck.ok) add('error', 'Design Time: Lua syntax error — ' + pcCheck.error);
       else {
-        if (pcFns.indexOf('GetProperties') >= 0) add('warn', 'GetProperties is defined in Property Ctrl — the properties come from Plugin Setup (the generated GetProperties wins)');
-        if (pcFns.indexOf('RectifyProperties') >= 0) add('warn', 'RectifyProperties is defined in Property Ctrl — use the RectifyProperties tab instead');
+        if (pcFns.indexOf('GetProperties') >= 0) add('warn', 'GetProperties is defined in the Design Time code — the properties come from Plugin Setup (the generated GetProperties wins)');
+        if (pcFns.indexOf('RectifyProperties') >= 0) add('warn', 'RectifyProperties is defined in the Design Time code — use the RectifyProperties tab instead');
         const hasLayout = pcFns.indexOf('GetControlLayout') >= 0;
-        if (!hasLayout && pcFns.indexOf('GetControls') >= 0) add('warn', 'GetControls is defined in Property Ctrl without GetControlLayout — the generated layout still references the visual control names');
-        if (!hasLayout && pcFns.indexOf('GetPages') >= 0) add('warn', 'GetPages is defined in Property Ctrl without GetControlLayout — the generated layout still uses the visual pages');
+        if (!hasLayout && pcFns.indexOf('GetControls') >= 0) add('warn', 'GetControls is defined in Design Time without GetControlLayout — the generated layout still references the visual control names');
+        if (!hasLayout && pcFns.indexOf('GetPages') >= 0) add('warn', 'GetPages is defined in Design Time without GetControlLayout — the generated layout still uses the visual pages');
       }
     }
     // overridden functions replace the generated blocks — the visual state is then
@@ -192,7 +191,7 @@
     if (snaps.length) {
       const selFn = pcCheck.functions.find(f => f.name === 'SnapshotSelect');
       if (!selFn) {
-        if (snaps.some(s => s.state)) add('warn', 'snapshots exist but SnapshotSelect is not defined in Property Ctrl — only the Default state is exported');
+        if (snaps.some(s => s.state)) add('warn', 'snapshots exist but SnapshotSelect is not defined in Design Time — only the Default state is exported');
       } else {
         const selSrc = pcCode.slice(selFn.start, selFn.end);
         const lits = returnLiterals(selSrc);
@@ -440,7 +439,7 @@
       case 'set_plugin': {
         const f = op.fields || {};
         Object.keys(f).forEach(k => setPluginField(k, f[k]));
-        return { prettyName: Project.prettyName, color: Project.color, rectifyCode: Project.rectifyCode, preludeCode: Project.preludeCode, propertyCtrlCode: Project.propertyCtrlCode };
+        return { prettyName: Project.prettyName, color: Project.color, rectifyCode: Project.rectifyCode, designTimeCode: Project.designTimeCode };
       }
       case 'add_snapshot': {
         const id = addSnapshot(op.name);
@@ -479,10 +478,12 @@
         activateSnapshot(s ? s.id : null);
         return { activeSnapshot: Project.activeSnapshot || null };
       }
+      case 'set_design_time':
       case 'set_property_ctrl':
+      case 'set_preload':
       case 'set_snapshot_select': {
-        setPluginField('propertyCtrlCode', op.code == null ? '' : op.code);
-        return { propertyCtrlCode: Project.propertyCtrlCode, functions: luaCheck(Project.propertyCtrlCode || '').functions.map(f => f.name) };
+        setPluginField('designTimeCode', op.code == null ? '' : op.code);
+        return { designTimeCode: Project.designTimeCode, functions: luaCheck(Project.designTimeCode || '').functions.map(f => f.name) };
       }
       case 'add_property': return addPropertyOp(op);
       case 'update_property': return updatePropertyOp(op);

@@ -374,7 +374,7 @@ var CTRL_KNOWN_KEYS = ['Name', 'ControlType', 'Count', 'ButtonType', 'ControlUni
 // A state holds everything Q-SYS rebuilds from the properties: controls, layout,
 // graphics, pages, pins, schematic, prettyName, color. states[0] is always the
 // default state; the rest are named snapshots with stored content.
-// SnapshotSelect(props) — user code from the "Property Ctrl" Script Editor tab —
+// SnapshotSelect(props) — user code from the "Design Time" Script Editor tab —
 // decides which state applies. Every props-driven reserved function gets a name
 // dispatch, but only when the generated bodies actually differ between states.
 // ============================================================================
@@ -540,10 +540,11 @@ function wiresBodyLines(st) {
   return stateWires(st).map(w => '  table.insert(wiring, { ' + w.map(x => luaStr(x)).join(', ') + ' })');
 }
 
-// ---------- design-time Lua in the "Property Ctrl" tab ----------
-// The tab holds free-form design-time Lua (complete functions). Global functions
-// the author defines there are recognised by name: SnapshotSelect picks the
-// snapshot; the listed reserved functions override the generated blocks.
+// ---------- design-time Lua in the "Design Time" tab ----------
+// The tab holds free-form design-time Lua: top-level helper code plus complete
+// functions. Global functions the author defines there are recognised by name:
+// SnapshotSelect picks the snapshot; the listed reserved functions override the
+// generated blocks.
 var PROPERTY_CTRL_FNS = ['SnapshotSelect', 'GetControls', 'GetPages', 'GetControlLayout',
   'GetPins', 'GetComponents', 'GetWiring', 'GetPrettyName', 'GetColor'];
 
@@ -578,11 +579,15 @@ function luaCheck(code) {
     const out = [];
     (ast.body || []).forEach(st => {
       let name = null;
-      if (st.type === 'FunctionDeclaration' && st.identifier && st.identifier.name) name = st.identifier.name;
+      let fn = null;
+      if (st.type === 'FunctionDeclaration' && st.identifier && st.identifier.name) { name = st.identifier.name; fn = st; }
       else if (st.type === 'AssignmentStatement' && Array.isArray(st.variables) && Array.isArray(st.init) &&
                st.variables[0] && st.variables[0].type === 'Identifier' &&
-               st.init[0] && st.init[0].type === 'FunctionDeclaration') name = st.variables[0].name;
+               st.init[0] && st.init[0].type === 'FunctionDeclaration') { name = st.variables[0].name; fn = st.init[0]; }
       if (!name) return;
+      // a function without a single statement (only comments — an untouched stub) is
+      // ignored: it must NOT replace the generated function
+      if (fn && Array.isArray(fn.body) && fn.body.length === 0) return;
       out.push({ name: name, start: st.range ? st.range[0] : 0, end: st.range ? st.range[1] : src.length });
     });
     return { ok: true, error: '', functions: out };
@@ -624,8 +629,8 @@ function buildLua(project) {
   const multiState = states.length > 1;
   const stateOf = states.map(s => s.state);
 
-  // ---------- Property Ctrl (design-time Lua: SnapshotSelect + generator overrides) ----------
-  const propCode = String(project.propertyCtrlCode || '');
+  // ---------- Design Time (design-time Lua: helpers, SnapshotSelect + generator overrides) ----------
+  const propCode = String(project.designTimeCode || '');
   const propCheck = luaCheck(propCode);
   const definedFns = {};
   propCheck.functions.forEach(f => { definedFns[f.name] = 1; });
@@ -686,22 +691,14 @@ function buildLua(project) {
   L.push('}');
   L.push('');
 
-  // Preload: constants / helper functions / tables used by the reserved functions
-  if (project.preludeCode && String(project.preludeCode).trim()) {
-    L.push('-- ============================================================');
-    L.push('-- Preload (constants, helper functions, tables, used by the reserved functions)');
-    L.push('-- ============================================================');
-    L.push(String(project.preludeCode).replace(/\s+$/, ''));
-    L.push('');
-  }
-
-  // Property Ctrl: design-time Lua from the Script Editor tab, emitted verbatim.
-  // Functions defined there (SnapshotSelect, GetControls, GetPages, GetControlLayout,
-  // GetPins, GetComponents, GetWiring, GetPrettyName, GetColor) replace the generated
-  // blocks below — they are detected by luaCheck().
+  // Design Time: the design-time Lua from the Script Editor tab, emitted verbatim.
+  // Top-level helper code (constants, functions, tables) plus global functions that
+  // replace the generated blocks below — SnapshotSelect, GetControls, GetPages,
+  // GetControlLayout, GetPins, GetComponents, GetWiring, GetPrettyName, GetColor are
+  // detected by luaCheck().
   if (propCode.trim()) {
     L.push('-- ============================================================');
-    L.push('-- Property Ctrl (design-time Lua from the Script Editor tab)');
+    L.push('-- Design Time (design-time Lua from the Script Editor tab)');
     L.push('-- ============================================================');
     L.push(propCode.replace(/\s+$/, ''));
     L.push('');

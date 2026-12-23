@@ -2,10 +2,9 @@
 // + pinned "RectifyProperties" tab (cannot be closed) + CodeMirror with Q-SYS/Lua completion
 var cm = null;
 var activeScript = 0;
-var activeRectify = false;   // true = the pinned RectifyProperties tab is shown
-var activePrelude = false;   // true = the pinned "Design-Time" tab is shown (top-level helper code)
-var activePropCtrl = false;   // true = the pinned "Property Ctrl" tab is shown (SnapshotSelect(props))
-var activeOrder = false;     // true = the pinned "Script Order" tab is shown
+var activeRectify = false;    // true = the pinned RectifyProperties tab is shown
+var activeOrder = false;      // true = the pinned "Script Order" tab is shown
+var activeDesignTime = false; // true = the pinned "Design Time" tab is shown (design-time Lua)
 var loadingEditor = false;   // true while setValue() fills the editor (ignore the change event)
 var tabsSortable = null;
 var orderSortable = null;
@@ -28,112 +27,94 @@ function rectifyText() {
   return (code && String(code).trim()) ? code : RECTIFY_EXAMPLE;
 }
 
-// shown while Project.preludeCode is still empty
-var PRELUDE_EXAMPLE = [
-  '-- Preload: constants, helper functions and tables that the reserved',
-  '-- functions (GetControls, GetControlLayout, RectifyProperties, ...) use.',
-  '-- Written to the top of the exported plugin, right after PluginInfo.',
-  '-- Runs when Q-SYS loads the plugin – plain statements, no function wrapper.',
-  '--',
-  '-- e.g.:',
-  '--',
-  '--   Color = { Orange = { 242, 89, 0 }, White = { 255, 255, 255 } }',
-  '--   function Helper(props) return props["Mode"].Value end'
-].join('\n');
-
-function preludeText() {
-  const code = P().preludeCode;
-  return (code && String(code).trim()) ? code : PRELUDE_EXAMPLE;
-}
-
-// ---------- Property Ctrl: the recognised functions (fixed names) ----------
+// ---------- Design Time: the recognised functions (fixed names) ----------
 // Q-SYS calls these design-time functions with the current properties; every global
-// function defined in the Property Ctrl tab replaces the generated one. The Script
-// Editor menu inserts the stubs below; the same stubs form the comment-only skeleton
-// that is shown while Project.propertyCtrlCode is still empty (never active code —
-// an untouched stub would override the generated function).
-var PROPCTRL_FN_STUBS = {
+// function defined in the Design Time tab replaces the generated one. The Script
+// Editor menu inserts the stubs below; the same stubs form the skeleton that is shown
+// while Project.designTimeCode is still empty. The bodies are commented out — a
+// function without a single statement is ignored by the exporter, so an untouched
+// stub never replaces the generated function.
+var DESIGNTIME_FN_STUBS = {
   'SnapshotSelect': [
     'function SnapshotSelect(props)',
-    '  -- return the snapshot name for the current properties, or "Default"',
-    '  if props["Property"].Value == "Value" then',
-    '    return "Snapshot"',
-    '  end',
-    '  return "Default"',
+    '--  if props["Property"].Value == "Value" then',
+    '--    return "Snapshot"',
+    '--  end',
+    '--  return "Default"',
     'end'
   ].join('\n'),
   'GetControls': [
     'function GetControls(props)',
-    '  local ctrls = {}',
+    '--  local ctrls = {}',
     '  -- table.insert(ctrls, { Name = "ControlName", ControlType = "Text", Count = 1 })',
-    '  return ctrls',
+    '--  return ctrls',
     'end'
   ].join('\n'),
   'GetPages': [
     'function GetPages(props)',
-    '  local pages = {}',
+    '--  local pages = {}',
     '  -- table.insert(pages, { name = "Page 1" })',
-    '  return pages',
+    '--  return pages',
     'end'
   ].join('\n'),
   'GetControlLayout': [
     'function GetControlLayout(props)',
-    '  local layout = {}',
-    '  local graphics = {}',
+    '--  local layout = {}',
+    '--  local graphics = {}',
     '  -- layout["ControlName"] = { PrettyName = "ControlName", Position = { 0, 0 }, Size = { 100, 24 }, Style = "Text" }',
-    '  return layout, graphics',
+    '--  return layout, graphics',
     'end'
   ].join('\n'),
   'GetPins': [
     'function GetPins(props)',
-    '  local pins = {}',
+    '--  local pins = {}',
     '  -- table.insert(pins, { Name = "Audio In", Direction = "input", Domain = "audio" })',
-    '  return pins',
+    '--  return pins',
     'end'
   ].join('\n'),
   'GetComponents': [
     'function GetComponents(props)',
-    '  local components = {}',
+    '--  local components = {}',
     '  -- table.insert(components, { Name = "ComponentName", Type = "gain" })',
-    '  return components',
+    '--  return components',
     'end'
   ].join('\n'),
   'GetWiring': [
     'function GetWiring(props)',
-    '  local wiring = {}',
+    '--  local wiring = {}',
     '  -- table.insert(wiring, { "Pin", "ComponentName Input" })',
-    '  return wiring',
+    '--  return wiring',
     'end'
   ].join('\n'),
   'GetPrettyName': [
     'function GetPrettyName(props)',
-    '  return PluginInfo.Name',
+    '--  return PluginInfo.Name',
     'end'
   ].join('\n'),
   'GetColor': [
     'function GetColor(props)',
-    '  return { 0, 153, 255 }',
+    '--  return { 0, 153, 255 }',
     'end'
   ].join('\n')
 };
 
-// shown while Project.propertyCtrlCode is still empty: every recognised function
-// as a commented stub (uncomment one, or insert it from the Script Editor menu)
-var PROPCTRL_EXAMPLE = (function () {
+// shown while Project.designTimeCode is still empty: header + every recognised
+// function as a skeleton (fill in a body, or insert one from the Script Editor menu)
+var DESIGNTIME_EXAMPLE = (function () {
   var head = [
-    '-- Property Ctrl — design-time Lua for the current properties (props).',
-    '-- A global function defined here replaces the generated one. Insert one from',
-    '-- the Script Editor menu (Property Ctrl) or uncomment its stub:'
+    '-- Design Time — exported at the top of the plugin; runs when Q-SYS loads it.',
+    '-- Constants, tables and helper functions go here; the functions below replace',
+    '-- the generated ones as soon as their body has code.'
   ];
-  var blocks = Object.keys(PROPCTRL_FN_STUBS).map(function (name) {
-    return PROPCTRL_FN_STUBS[name].split('\n').map(function (l) { return '-- ' + l; }).join('\n');
+  var blocks = Object.keys(DESIGNTIME_FN_STUBS).map(function (name) {
+    return DESIGNTIME_FN_STUBS[name];
   });
   return head.concat(['--'], blocks).join('\n');
 })();
 
-function propCtrlText() {
-  const code = P().propertyCtrlCode;
-  return (code && String(code).trim()) ? code : PROPCTRL_EXAMPLE;
+function designTimeText() {
+  const code = P().designTimeCode;
+  return (code && String(code).trim()) ? code : DESIGNTIME_EXAMPLE;
 }
 
 function P() { return TOP.Project; }
@@ -207,14 +188,9 @@ function initCodeMirror() {
       TOP.setPluginField('rectifyCode', cm.getValue());
       return;
     }
-    if (activePrelude) {
+    if (activeDesignTime) {
       selfEdit();
-      TOP.setPluginField('preludeCode', cm.getValue());
-      return;
-    }
-    if (activePropCtrl) {
-      selfEdit();
-      TOP.setPluginField('propertyCtrlCode', cm.getValue());
+      TOP.setPluginField('designTimeCode', cm.getValue());
       return;
     }
     if (P().scripts[activeScript]) {
@@ -542,14 +518,15 @@ function renderTabs() {
   ot.dataset.script = '__order__';
   const ol = document.createElement('span');
   ol.className = 'tab-label';
-  ol.textContent = 'Script Order';
+  ol.textContent = 'Order';
   ol.title = 'Export order of the scripts — drag the list to reorder. Cannot be closed.';
-  ol.addEventListener('click', () => {
-    if (!activeOrder || activeRectify || activePrelude || activePropCtrl) {
+  ot.title = ol.title;
+  // click anywhere on the tab (icon, padding, label) – not only on the label text
+  ot.addEventListener('click', () => {
+    if (!activeOrder || activeRectify || activeDesignTime) {
       activeOrder = true;
       activeRectify = false;
-      activePrelude = false;
-      activePropCtrl = false;
+      activeDesignTime = false;
       renderTabs();
       loadScript();
     }
@@ -557,67 +534,46 @@ function renderTabs() {
   ot.appendChild(ol);
   bar.appendChild(ot);
 
-  // pinned "Design-Time" tab: top-level helper code (constants, functions, tables)
-  const pt = document.createElement('div');
-  pt.className = 'tab tab-prelude' + (activePrelude ? ' active' : '');
-  pt.dataset.script = '__prelude__';
-  const pl = document.createElement('span');
-  pl.className = 'tab-label';
-  pl.textContent = 'Preload Code';
-  pl.title = 'Lua code (constants, helper functions) — exported at the top of the plugin, before the reserved functions. Cannot be closed.';
-  pl.addEventListener('click', () => {
-    if (!activePrelude || activeRectify || activeOrder || activePropCtrl) {
-      activePrelude = true;
+  // pinned "Design Time" tab: design-time Lua (helpers + SnapshotSelect + generator overrides)
+  const dt = document.createElement('div');
+  dt.className = 'tab tab-designtime' + (activeDesignTime ? ' active' : '');
+  dt.dataset.script = '__designtime__';
+  const dl = document.createElement('span');
+  dl.className = 'tab-label';
+  dl.textContent = 'Design Time';
+  dl.title = 'Design-time Lua: constants, helpers, SnapshotSelect(props) and optional GetControls/GetPages/GetControlLayout overrides. Cannot be closed.';
+  dt.title = dl.title;
+  dt.addEventListener('click', () => {
+    if (!activeDesignTime || activeRectify || activeOrder) {
+      activeDesignTime = true;
       activeRectify = false;
-      activeOrder = false;
-      activePropCtrl = false;
-      renderTabs();
-      loadScript();
-    }
-  });
-  pt.appendChild(pl);
-  addTabHelp(pt, 'preload');
-  bar.appendChild(pt);
-
-  // pinned "Property Ctrl" tab: design-time Lua for the current properties
-  // (SnapshotSelect + optional control/page/layout generator overrides)
-  const st = document.createElement('div');
-  st.className = 'tab tab-propctrl' + (activePropCtrl ? ' active' : '');
-  st.dataset.script = '__propctrl__';
-  const sl = document.createElement('span');
-  sl.className = 'tab-label';
-  sl.textContent = 'Property Ctrl';
-  sl.title = 'Design-time Lua for the current properties — SnapshotSelect(props) and optional GetControls/GetPages/GetControlLayout overrides. Cannot be closed.';
-  sl.addEventListener('click', () => {
-    if (!activePropCtrl || activeRectify || activeOrder || activePrelude) {
-      activePropCtrl = true;
-      activeRectify = false;
-      activePrelude = false;
       activeOrder = false;
       renderTabs();
       loadScript();
     }
   });
-  st.appendChild(sl);
-  addTabHelp(st, 'property-ctrl');
-  bar.appendChild(st);
+  dt.appendChild(dl);
+  addTabHelp(dt, 'design-time');
+  bar.appendChild(dt);
 
   P().scripts.forEach((s, i) => {
     const t = document.createElement('div');
-    t.className = 'tab' + (i === activeScript && !activeOrder && !activeRectify && !activePrelude && !activePropCtrl ? ' active' : '');
+    t.className = 'tab' + (i === activeScript && !activeOrder && !activeRectify && !activeDesignTime ? ' active' : '');
     t.dataset.script = s.name;
 
     const label = document.createElement('span');
     label.className = 'tab-label';
     label.textContent = s.name;
     label.title = 'Double-click: rename, drag: reorder';
-    label.addEventListener('click', () => {
-      if (activeScript !== i || activeRectify || activeOrder || activePrelude || activePropCtrl) {
+    t.title = label.title;
+    // click anywhere on the tab (label, padding) – closing is handled by the ✕ button
+    t.addEventListener('click', ev => {
+      if (ev.target.closest && ev.target.closest('.close')) return;
+      if (activeScript !== i || activeRectify || activeOrder || activeDesignTime) {
         activeScript = i;
         activeRectify = false;
-        activePrelude = false;
         activeOrder = false;
-        activePropCtrl = false;
+        activeDesignTime = false;
         renderTabs();
         loadScript();
       }
@@ -657,8 +613,7 @@ function renderTabs() {
   plus.addEventListener('click', () => {
     selfEdit();
     activeRectify = false;
-    activePrelude = false;
-    activePropCtrl = false;
+    activeDesignTime = false;
     activeOrder = false;
     activeScript = TOP.addScript();
     renderTabs();
@@ -676,12 +631,12 @@ function renderTabs() {
   rl.className = 'tab-label';
   rl.textContent = 'RectifyProperties( )';
   rl.title = 'RectifyProperties(props) — runs in Q-SYS Designer whenever a property changes. Cannot be closed.';
-  rl.addEventListener('click', () => {
-    if (!activeRectify || activeOrder || activePrelude || activePropCtrl) {
+  rt.title = rl.title;
+  rt.addEventListener('click', () => {
+    if (!activeRectify || activeOrder || activeDesignTime) {
       activeRectify = true;
-      activePrelude = false;
       activeOrder = false;
-      activePropCtrl = false;
+      activeDesignTime = false;
       renderTabs();
       loadScript();
     }
@@ -693,11 +648,10 @@ function renderTabs() {
   bindSortable(bar);
 }
 
-// open the pinned Property Ctrl tab (from the Plugin Setup pane)
-function showPropertyCtrlTab() {
-  activePropCtrl = true;
+// open the pinned Design Time tab (from the Plugin Setup pane / the ribbon)
+function showDesignTimeTab() {
+  activeDesignTime = true;
   activeRectify = false;
-  activePrelude = false;
   activeOrder = false;
   renderTabs();
   loadScript();
@@ -710,9 +664,9 @@ function bindSortable(bar) {
   tabsSortable = Sortable.create(bar, {
     animation: 120,
     handle: '.tab',
-    draggable: '.tab:not(.tab-add):not(.tab-rectify):not(.tab-prelude):not(.tab-propctrl):not(.tab-order)',
+    draggable: '.tab:not(.tab-add):not(.tab-rectify):not(.tab-designtime):not(.tab-order)',
     onEnd: () => {
-      const tabs = Array.from(bar.querySelectorAll('.tab:not(.tab-add):not(.tab-rectify):not(.tab-prelude):not(.tab-propctrl):not(.tab-order)'));
+      const tabs = Array.from(bar.querySelectorAll('.tab:not(.tab-add):not(.tab-rectify):not(.tab-designtime):not(.tab-order)'));
       const names = tabs.map(t => t.dataset.script);
       const list = names.map(n => P().scripts.find(s => s.name === n)).filter(Boolean);
       const activeName = P().scripts[activeScript] && P().scripts[activeScript].name;
@@ -747,14 +701,10 @@ function loadScript() {
   orderHost.style.display = 'none';
   loadingEditor = true;
   try {
-    if (activePropCtrl) {
-      cm.setValue(propCtrlText());
+    if (activeDesignTime) {
+      cm.setValue(designTimeText());
     } else if (activeRectify) {
       cm.setValue(rectifyText());
-    } else if (activePrelude) {
-      cm.setValue(preludeText());
-    } else if (activePropCtrl) {
-      cm.setValue(propCtrlText());
     } else {
       const s = P().scripts[activeScript];
       cm.setValue(s ? s.code : '');
@@ -973,19 +923,19 @@ function insertSnippet(key) {
   cm.focus();
 }
 
-// ---------- Property Ctrl: insert a recognised function from the Script Editor menu ----------
+// ---------- Design Time: insert a recognised function from the Script Editor menu ----------
 // Returns the char index of a global function definition in the tab code, or -1.
-function findPropCtrlFunction(text, name) {
+function findDesignTimeFunction(text, name) {
   var re = new RegExp('^[ \\t]*(?:function[ \\t]+' + name + '[ \\t]*\\(|' + name + '[ \\t]*=[ \\t]*function\\b)', 'm');
   var m = re.exec(text);
   return m ? m.index : -1;
 }
 
-function insertPropCtrlFunction(name) {
+function insertDesignTimeFunction(name) {
   if (!cm) return;
-  var stub = PROPCTRL_FN_STUBS[name];
+  var stub = DESIGNTIME_FN_STUBS[name];
   if (!stub) return;
-  if (!activePropCtrl) showPropertyCtrlTab();
+  if (!activeDesignTime) showDesignTimeTab();
 
   // same placeholder replacement as the snippet menu: first property / first control
   var ctrl = (P().controls && P().controls[0]) ? P().controls[0].Name : 'ControlName';
@@ -994,7 +944,7 @@ function insertPropCtrlFunction(name) {
 
   // already defined? jump to the definition instead of adding a duplicate (a second
   // definition would silently win or lose depending on order)
-  var at = findPropCtrlFunction(cm.getValue(), name);
+  var at = findDesignTimeFunction(cm.getValue(), name);
   if (at >= 0) {
     var from = cm.posFromIndex(at);
     var header = cm.getLine(from.line) || '';
@@ -1006,9 +956,9 @@ function insertPropCtrlFunction(name) {
 
   // new global function -> always at the END of the tab code (inserting at the caret
   // could nest it inside another function, where Q-SYS / the exporter would not see it)
-  var code = String(P().propertyCtrlCode || '');
+  var code = String(P().designTimeCode || '');
   var out = code.trim() ? (code.replace(/\s+$/, '') + '\n\n' + stub + '\n') : (stub + '\n');
-  cm.setValue(out);                 // change handler stores it in Project.propertyCtrlCode
+  cm.setValue(out);                 // change handler stores it in Project.designTimeCode
   var idx = out.lastIndexOf('function ' + name);
   var pos = cm.posFromIndex(idx < 0 ? out.length : idx);
   cm.setCursor(pos);
@@ -1023,8 +973,7 @@ function projectChanged() {
   renderTabs();
   if (activeOrder) { renderOrderList(); return; }
   const after = activeRectify ? rectifyText()
-    : (activePrelude ? preludeText()
-      : (activePropCtrl ? propCtrlText() : (P().scripts[activeScript] ? P().scripts[activeScript].code : '')));
+    : (activeDesignTime ? designTimeText() : (P().scripts[activeScript] ? P().scripts[activeScript].code : ''));
   if (cm.getValue() !== after) loadScript();
 }
 

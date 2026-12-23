@@ -104,10 +104,10 @@ function scriptSnippet(key) {
   if (se && se.insertSnippet) se.insertSnippet(key);
 }
 
-// --- Property Ctrl functions (fixed names; inserted into the Property Ctrl tab) ---
-function propCtrlFn(name) {
+// --- Design Time functions (fixed names; inserted into the Design Time tab) ---
+function designTimeFn(name) {
   var se = MW().getElementById('ScriptEditor').contentWindow;
-  if (se && se.insertPropCtrlFunction) se.insertPropCtrlFunction(name);
+  if (se && se.insertDesignTimeFunction) se.insertDesignTimeFunction(name);
 }
 
 // Delete removes the selected element(s)

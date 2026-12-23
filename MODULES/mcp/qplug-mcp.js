@@ -111,8 +111,8 @@ const GUIDE = `# QPlug Designer MCP – authoring guide
   Only audio connections are exported to GetWiring (Q-SYS limitation).
 - scripts: Lua tabs (name + code). The exporter wraps the runtime in "if Controls then ... end" automatically; Controls.<Name> is the control table.
 - rectifyCode: body of RectifyProperties(props) – runs in Q-SYS Designer whenever a property changes; "return props" is appended automatically.
-- snapshots: named plugin states. A snapshot stores the complete design state (controls, layout, graphics, pages, pins, schematic); activeSnapshot = id of the snapshot being edited (null = Default). Ops: add_snapshot {name}, save_snapshot {snapshot} (stores the current editor state), clear_snapshot, remove_snapshot, activate_snapshot {snapshot|null}, rename_snapshot {snapshot, name}, set_snapshot_select {code}.
-- propertyCtrlCode: design-time Lua from the Script Editor tab "Property Ctrl" (complete functions, exported verbatim). SnapshotSelect(props) returns a snapshot name ("Default" = fallback); defining GetControls/GetPages/GetControlLayout/GetPins/GetComponents/GetWiring/GetPrettyName/GetColor replaces the generated reserved function (not branched — your code decides).
+- snapshots: named plugin states. A snapshot stores the complete design state (controls, layout, graphics, pages, pins, schematic); activeSnapshot = id of the snapshot being edited (null = Default). Ops: add_snapshot {name}, save_snapshot {snapshot} (stores the current editor state), clear_snapshot, remove_snapshot, activate_snapshot {snapshot|null}, rename_snapshot {snapshot, name}, set_design_time {code}.
+- designTimeCode: design-time Lua from the Script Editor tab "Design Time" (exported verbatim at the top of the plugin, right after PluginInfo — top-level helpers/constants plus complete functions). SnapshotSelect(props) returns a snapshot name ("Default" = fallback); defining GetControls/GetPages/GetControlLayout/GetPins/GetComponents/GetWiring/GetPrettyName/GetColor replaces the generated reserved function (not branched — your code decides). Functions with an empty body (only comments) are ignored. preludeCode / propertyCtrlCode from older projects are merged into designTimeCode on load.
 
 ## Conventions & pitfalls
 - Control names: letters, digits, underscore – they become Controls.<Name> in Lua.
@@ -140,7 +140,7 @@ const APPLY_DOC = [
   'Apply a batch of operations to the open project (each goes through the app store: undo snapshot + live UI).',
   'Operations (array items):',
   "- {op:'set_info', info:{Name,Version,BuildVersion,Id,Author,Manufacturer,Model,Type,Description,ShowDebug,IsManaged,ExcludeLicense,Width,Height}}",
-  "- {op:'set_plugin', fields:{prettyName,color,rectifyCode,preludeCode,propertyCtrlCode}}",
+  "- {op:'set_plugin', fields:{prettyName,color,rectifyCode,designTimeCode}} (preludeCode / propertyCtrlCode accepted as aliases)",
   "- {op:'add_property', type:'string'|'integer'|'double'|'boolean'|'enum', name, value?, min?, max?, choices?:[..], header?, comment?, description?}",
   "- {op:'update_property', name, fields:{name?,type?,value?,min?,max?,choices?,header?,comment?,description?}}",
   "- {op:'remove_property', name}",
@@ -156,7 +156,7 @@ const APPLY_DOC = [
   "- {op:'add_page', name?} | {op:'rename_page', name, newName} | {op:'remove_page', name} | {op:'set_active_page', name}",
   "- {op:'add_script', name, code} | {op:'set_script', name, code} | {op:'remove_script', name}",
   "- {op:'add_component', type, name?, props?:{...}, x?, y?} | {op:'remove_component', name} | {op:'connect', from, fromPin, to, toPin} | {op:'set_process', nodes:[...], links:[...]}",
-  "- snapshots: {op:'add_snapshot', name} | {op:'rename_snapshot', snapshot, name} | {op:'save_snapshot', snapshot} | {op:'clear_snapshot', snapshot} | {op:'remove_snapshot', snapshot} | {op:'activate_snapshot', snapshot} (null = Default) | {op:'set_property_ctrl', code}  (snapshot = name or id; save_snapshot stores the current editor state)",
+  "- snapshots: {op:'add_snapshot', name} | {op:'rename_snapshot', snapshot, name} | {op:'save_snapshot', snapshot} | {op:'clear_snapshot', snapshot} | {op:'remove_snapshot', snapshot} | {op:'activate_snapshot', snapshot} (null = Default) | {op:'set_design_time', code} (aliases: set_property_ctrl, set_preload)  (snapshot = name or id; save_snapshot stores the current editor state)",
   'Returns {ok, results:[{index, op, ok, result|error}]}.'
 ].join('\n');
 

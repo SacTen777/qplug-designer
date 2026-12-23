@@ -51,7 +51,7 @@
           <tr><td><code>GetPins(props)</code></td><td>Audio / serial pins of the plugin</td><td>Plugin Setup → Pins</td></tr>
           <tr><td><code>GetComponents(props)</code></td><td>Embedded native Q-SYS audio components</td><td>Schematic</td></tr>
           <tr><td><code>GetWiring(props)</code></td><td>Audio wiring between pins and components</td><td>Schematic</td></tr>
-          <tr><td>Top-level code<br>(<code>Preload Code</code> tab)</td><td>Constants, colour tables and helper functions the reserved functions use</td><td>Script Editor → Preload Code tab</td></tr>
+          <tr><td>Design-time code<br>(<code>Design Time</code> tab)</td><td>Constants, colour tables, helper functions and generator overrides the reserved functions use</td><td>Script Editor → Design Time tab</td></tr>
           <tr><td><code>if Controls then … end</code></td><td>Runtime logic (event handlers, timers, …)</td><td>Script Editor</td></tr>
         </table>
 
@@ -75,7 +75,7 @@
           <tr><td><a href="#plugin-properties" data-goto="plugin-properties"><b>Plugin Setup</b></a></td><td>Plugin info, user
             properties (<code>GetProperties</code>), pins, export.</td></tr>
           <tr><td><a href="#script-editor" data-goto="script-editor"><b>Script Editor</b></a></td><td>Lua script tabs with
-            autocomplete, snippets and live syntax check; Script Order, Preload Code and RectifyProperties() tabs.</td></tr>
+            autocomplete, snippets and live syntax check; Script Order, Design Time and RectifyProperties() tabs.</td></tr>
           <tr><td><a href="#process-editor" data-goto="process-editor"><b>Schematic</b></a></td><td>Embedded Q-SYS audio
             components and their wiring (<code>GetComponents</code> / <code>GetWiring</code>).</td></tr>
           <tr><td><a href="#export" data-goto="export"><b>Export</b></a></td><td>Plain <code>.qplug</code> or encrypted
@@ -296,7 +296,7 @@
         <p>Snapshots are a <i>visual</i> feature: each state is designed by hand in the editors and frozen when stored.
           Anything that has to be <i>calculated</i> from property values — loops, names that contain a channel number,
           grids whose column count comes from a property, a page per universe … — is not a snapshot job; use the
-          <a href="#property-ctrl" data-goto="property-ctrl">Property Ctrl</a> tab for that.</p>
+          <a href="#design-time" data-goto="design-time">Design Time</a> tab for that.</p>
 
         <h3>The snapshot table</h3>
         <ul>
@@ -311,7 +311,7 @@
             editor falls back to Default. <b>✕</b> deletes the snapshot.</li>
           <li>The status column shows a green dot and <i>Saved</i> with a short summary (controls · pages · graphics), or
             an empty dot and <i>Empty</i>. Empty snapshots are not exported.</li>
-          <li><b>Open Property Ctrl tab</b> jumps to the Script Editor tab where the selector lives.</li>
+          <li><b>Open Design Time tab</b> jumps to the Script Editor tab where the selector lives.</li>
         </ul>
 
         <h3>Designing a state</h3>
@@ -330,7 +330,7 @@
 
         <h3>SnapshotSelect — which state applies</h3>
         <p>The assignment is code: a global function <code>SnapshotSelect(props)</code> in the Script Editor tab
-          <a href="#property-ctrl" data-goto="property-ctrl">Property Ctrl</a> returns the name of the snapshot to use. It
+          the <a href="#design-time" data-goto="design-time">Design Time</a> tab returns the name of the snapshot to use. It
           receives the current properties exactly like the Q-SYS reserved functions:</p>
         <pre><code>function SnapshotSelect(props)
   if props["Mode"].Value == "Receive" then
@@ -351,7 +351,7 @@ end</code></pre>
           <li>Default is the <code>else</code> branch. A selector error (<code>pcall</code>), a result that is not a
             string, an unknown name or an empty snapshot all fall back to Default — the plugin never breaks.</li>
           <li>Projects without snapshots (or without a selector) export exactly as before.</li>
-          <li>Functions you define yourself in <a href="#property-ctrl" data-goto="property-ctrl">Property Ctrl</a> are
+          <li>Functions you define yourself in the <a href="#design-time" data-goto="design-time">Design Time</a> tab are
             not generated and not branched — your code decides.</li>
           <li>The runtime block is not affected: it runs once for the live plugin and should reference controls that
             exist in every state, or check them (<code>if Controls["X"] then … end</code>).</li>
@@ -363,7 +363,7 @@ end</code></pre>
             warns about empty snapshots, a missing <code>SnapshotSelect</code>, and <code>return "…"</code> literals that
             are no snapshot name.</li>
           <li><b>Limit:</b> states are frozen designs, not rules. “Create one knob per channel, named after the channel
-            number” cannot be expressed with snapshots — that is generator work and belongs into Property Ctrl.</li>
+            number” cannot be expressed with snapshots — that is generator work and belongs into the Design Time tab.</li>
           <li>Snapshots duplicate graphics (including embedded images) in the project file and in each undo step — fine
             for normal projects; keep an eye on very large, image-heavy projects with many states.</li>
         </ul>
@@ -487,7 +487,7 @@ end</code></pre>
           runtime block of the exported plugin.</p>
         <figure>
           <img src="img/script-editor.png" alt="Script Editor">
-          <figcaption>Script Editor: the pinned Script Order tab, the Preload Code tab, Lua script tabs and the pinned RectifyProperties() tab.</figcaption>
+          <figcaption>Script Editor: the pinned Script Order tab, the Design Time tab, Lua script tabs and the pinned RectifyProperties() tab.</figcaption>
         </figure>
 
         <h2>Tabs</h2>
@@ -498,32 +498,34 @@ end</code></pre>
             entries into the order they should be merged in the exported plugin; a new script is added at the bottom.
             This list is the <b>only</b> place that defines the export order — dragging the script tabs only changes
             their visual order.</li>
-          <li><b>Preload Code</b> (pinned, right after Script Order) holds the top-level code that is written to the very top of
-            the exported file — see <a href="#preload">Preload Code tab</a> below.</li>
+          <li><b>Design Time</b> (pinned, right after Script Order) holds the design-time Lua — helpers and the functions
+            that replace the generated ones — written to the very top of the exported file; see
+            <a href="#design-time">Design Time tab</a> below.</li>
           <li>All scripts are exported one after another with a <code>-- ===== Script: name =====</code> header.</li>
           <li>The code is wrapped in <code>if Controls then … end</code> automatically if you did not write that block yourself.</li>
         </ul>
 
-        <h2 id="preload">Preload Code tab</h2>
-        <p>The teal <b>⚙ Preload Code</b> tab is always present and cannot be closed or dragged. Its code is inserted
-          <b>verbatim at the very top of the exported plugin</b> — directly after <code>PluginInfo</code> and before all
-          reserved functions (<code>GetPrettyName</code>, <code>GetProperties</code>, <code>RectifyProperties</code>,
-          <code>GetControls</code>, <code>GetControlLayout</code>, …). That is where real plugins keep their constants,
-          colour tables and helper functions, because the reserved functions run at <b>design time</b> in Q-SYS Designer.</p>
+        <h2 id="design-time">Design Time tab</h2>
+        <p>The teal <b>⚙ Design Time</b> tab is always present and cannot be closed or dragged. It holds the
+          <b>design-time Lua</b>: plain top-level code plus complete functions that receive the plugin properties.
+          Its code is inserted <b>verbatim at the very top of the exported plugin</b> — directly after
+          <code>PluginInfo</code> and before all reserved functions (<code>GetPrettyName</code>, <code>GetProperties</code>,
+          <code>RectifyProperties</code>, <code>GetControls</code>, <code>GetControlLayout</code>, …). That is where real
+          plugins keep their constants, colour tables and helper functions, because the reserved functions run at
+          <b>design time</b> in Q-SYS Designer.</p>
         <ul>
-          <li>Write <b>plain statements</b> — there is no function wrapper and Q-SYS does not call a function named
-            <code>Preload</code>. A <code>function Preload Code … end</code> would never run.</li>
+          <li>Write <b>plain statements</b> and function definitions — there is no function wrapper, and Q-SYS does not call
+            a function named <code>Preload</code> or <code>Design Time</code>.</li>
           <li>The code runs when Q-SYS loads the plugin (design time) and is also available at runtime.</li>
-          <li>Typical content: <code>Color = { Orange = {242,89,0}, White = {255,255,255} }</code>, constants such as
+          <li>Typical helper content: <code>Color = { Orange = {242,89,0}, White = {255,255,255} }</code>, constants such as
             <code>PROP_MODE = "Mode"</code>, lookup tables, or helpers like
             <code>function ChannelCount(props) return props["Channels"].Value end</code>.</li>
           <li>Without it, <code>RectifyProperties</code> or <code>GetControlLayout</code> fail with errors such as
             <i>“attempt to call a nil value (global 'GetAllBtnsEnabled')”</i> when they reference missing helpers.</li>
           <li>Runtime logic does <b>not</b> belong here — put it into the normal script tabs (exported into
             <code>if Controls then … end</code> at the end of the file).</li>
-          <li>While the tab is untouched it only shows an example as a comment and nothing is exported.</li>
         </ul>
-        <pre><code>-- Preload: constants and helpers for the reserved functions
+        <pre><code>-- Design Time: constants and helpers for the reserved functions
 Color = { Orange = { 242, 89, 0 }, White = { 255, 255, 255 } }
 MAX_CHANNELS = 8
 
@@ -531,20 +533,9 @@ function ChannelCount(props)
   return props["Channels"].Value or MAX_CHANNELS
 end</code></pre>
 
-        <h2 id="rectify-tab">RectifyProperties tab</h2>
-        <p>The amber <b>ƒ RectifyProperties</b> tab is always present and cannot be closed. It contains the body of the
-          <code>RectifyProperties(props)</code> function, which Q-SYS Designer calls whenever a property changes.</p>
-        <ul>
-          <li>While the tab is untouched it shows an example as a comment and nothing is exported.</li>
-          <li>Use it to keep dependent values valid, e.g. hide a control when a property is off:
-            <code>props["Level"].IsHidden = true</code>.</li>
-          <li><code>return props</code> is appended automatically on export — you do not need to write it.</li>
-        </ul>
-
-        <h2 id="property-ctrl">Property Ctrl tab</h2>
-        <p>The violet <b>⇄ Property Ctrl</b> tab is always present and cannot be closed. It holds free-form
-          <b>design-time Lua</b>: complete functions that receive the plugin properties, exactly like the Q-SYS reserved
-          functions. Two things happen here:</p>
+        <h3>Functions — replace the generated Lua</h3>
+        <p>Besides helpers, the tab holds <b>design-time functions</b> that receive the plugin properties. Two things
+          happen with global functions defined here:</p>
         <ul>
           <li><code>SnapshotSelect(props)</code> decides which <a href="#snapshots" data-goto="snapshots">snapshot</a>
             applies (see above).</li>
@@ -565,15 +556,15 @@ end</code></pre>
           <tr><td><code>GetPrettyName(props)</code> / <code>GetColor(props)</code></td><td>Schematic block name / colour.</td></tr>
         </table>
         <p>Only global functions are detected (<code>function GetControls(props)</code> at the top level, or
-          <code>GetControls = function(props)</code>). A <code>local function</code> is invisible to Q-SYS and ignored.
-          Helper functions and constants can be written in the same tab or, when the generated blocks should use them
-          too, in <a href="#preload" data-goto="preload">Preload Code</a> (exported before this tab).</p>
+          <code>GetControls = function(props)</code>). A function without a single statement (only comments) is ignored —
+          an untouched stub never replaces a generated function. A <code>local function</code> is invisible to Q-SYS and
+          ignored as well.</p>
         <div class="note"><b>GetProperties</b> and <b>RectifyProperties</b> are not handled here: the property schema is
           edited in <a href="#plugin-properties" data-goto="plugin-properties">Plugin Setup</a>, and
           <code>RectifyProperties</code> has its own tab.</div>
 
         <h3>Example — a UI built from properties</h3>
-        <p>This tab creates one knob per channel and one page per universe purely from the property values — no visual
+        <p>This code creates one knob per channel and one page per universe purely from the property values — no visual
           design needed:</p>
         <pre><code>function GetPages(props)
   local pages = {}
@@ -598,9 +589,9 @@ end</code></pre>
 
         <h3>Rules and effects</h3>
         <ul>
-          <li>The tab code is exported verbatim after <a href="#preload" data-goto="preload">Preload Code</a> and before
-            the generated functions. For every function defined here, QPlug Designer does <b>not</b> emit its generated
-            version (including its snapshot branching) — your function is the only one with that name.</li>
+          <li>The tab code is exported verbatim directly after <code>PluginInfo</code> and before the generated functions.
+            For every function defined here, QPlug Designer does <b>not</b> emit its generated version (including its
+            snapshot branching) — your function is the only one with that name.</li>
           <li>You can mix freely: override <code>GetControls</code> and leave <code>GetPages</code> /
             <code>GetControlLayout</code> to the visual project, or override all three. Your functions may call
             <code>SnapshotSelect(props)</code> when you want to combine snapshots with generated parts.</li>
@@ -613,10 +604,10 @@ end</code></pre>
           <li>If you override <code>GetControls</code> without also overriding <code>GetControlLayout</code>, the
             generated layout is still exported and refers to the visual control names — the validator warns about that.
             The same applies to <code>GetPages</code> without <code>GetControlLayout</code>.</li>
-          <li>While the tab is empty it lists every recognised function as a commented stub and nothing is exported.
-            The <b>Property Ctrl</b> group in the Script Editor ribbon inserts a real stub: into the empty tab (it replaces
-            the commented skeleton) or appended to the existing code. If the function is already defined, the editor
-            jumps to its definition instead of adding a duplicate.</li>
+          <li>While the tab is empty it shows a skeleton: a short header and every recognised function with its body
+            commented out; nothing is exported. The <b>Design Time</b> group in the Script Editor ribbon inserts a
+            function stub (or jumps to the function when it is already in the code). A stub without code in its body is
+            harmless — fill the body to activate it.</li>
         </ul>
         <div class="note"><b>Why design-time?</b> Q-SYS creates the controls and the UI by calling these functions
           <i>before</i> the plugin runs. The runtime block (<code>if Controls then … end</code>) can only read and write
@@ -644,7 +635,7 @@ end</code></pre>
                 field. <b>Replace</b> (<kbd>Enter</kbd>) replaces the current match and jumps to the next one, <b>All</b>
                 (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Enter</kbd>) replaces every match at once.</li>
               <li>If text is selected in the editor, <kbd>Ctrl</kbd>+<kbd>F</kbd> prefills the field with that text. The search
-                always works on the active tab — Lua scripts, Preload Code and RectifyProperties().</li>
+                always works on the active tab — Lua scripts, Design Time and RectifyProperties().</li>
             </ul></li>
         </ul>
         <figure>
@@ -660,7 +651,7 @@ end</code></pre>
           <li>A syntax error marks the <b>line with a red background</b>, draws a red squiggly underline under the
             offending code and puts a <b>red ✕ marker in the gutter</b> next to the line number.</li>
           <li>Hover the marker or the underline to read the message, e.g. <i>Lua syntax error: ')' expected near 'end'</i>.</li>
-          <li>The check follows the active tab: every Lua script, the <b>Preload Code</b> code and the
+          <li>The check follows the active tab: every Lua script, the <b>Design Time</b> code and the
             <b>RectifyProperties()</b> body are checked on their own. The <code>if Controls then … end</code> wrapper and
             the trailing <code>return props</code> are added automatically on export and are not part of the check.</li>
           <li>An error at the end of the file (e.g. a missing <code>end</code>) is shown on the last non-empty line.</li>
@@ -740,7 +731,7 @@ end</code></pre>
         <table class="ref">
           <tr><th>In QPlug Designer</th><th>In the exported plugin</th></tr>
           <tr><td>Plugin Setup → Plugin Info</td><td><code>PluginInfo = { … }</code></td></tr>
-          <tr><td>Script Editor → <b>Preload Code</b> tab</td><td>top-level code directly after <code>PluginInfo</code></td></tr>
+          <tr><td>Script Editor → <b>Design Time</b> tab</td><td>top-level code and function overrides directly after <code>PluginInfo</code></td></tr>
           <tr><td>Plugin Setup → Pretty name / Block color</td><td><code>GetPrettyName(props)</code> / <code>GetColor(props)</code></td></tr>
           <tr><td>Plugin Setup → Plugin Properties</td><td>body of <code>GetProperties()</code></td></tr>
           <tr><td>Script Editor → <b>RectifyProperties()</b> tab</td><td>body of <code>RectifyProperties(props)</code></td></tr>
@@ -1049,7 +1040,7 @@ end</code></pre>
             <li><i>attempt to index a nil value (global 'Controls')</i> — runtime code ran at design time. Put it into
               <code>if Controls then … end</code> (QPlug Designer does this for the script tabs automatically).</li>
             <li><i>attempt to call a nil value (global 'Helper')</i> — a helper function / table is missing. Put shared code
-              into the <b>Preload Code</b> tab (see <a href="#preload" data-goto="preload">Preload Code tab</a>).</li>
+              into the <b>Design Time</b> tab (see <a href="#design-time" data-goto="design-time">Design Time tab</a>).</li>
             <li><i>attempt to index a nil value (field 'X')</i> — the control <code>X</code> does not exist at runtime: check
               the Name in <code>GetControls</code> / the Properties pane.</li>
           </ul>
@@ -1152,7 +1143,7 @@ end</code></pre>
         </figure>
         <ul>
           <li><b>Script</b> — New Script (large tile, adds a Lua tab).</li>
-          <li><b>Property Ctrl</b> — SnapshotSelect, GetControls, GetPages, GetControlLayout, GetPins, GetComponents, GetWiring, GetPrettyName, GetColor: opens the Property Ctrl tab and inserts the function stub (replaces the empty skeleton or appends to the code; an existing definition is selected instead).</li>
+          <li><b>Design Time</b> — SnapshotSelect, GetControls, GetPages, GetControlLayout, GetPins, GetComponents, GetWiring, GetPrettyName, GetColor: opens the Design Time tab and selects the function (or appends its stub to the code when it is missing).</li>
           <li><b>Lua</b> — control flow, functions, table, return, print().</li>
           <li><b>Lua: Tables &amp; Strings</b> — table.insert, table.concat, string.format, pcall, require("json"/"rapidjson").</li>
           <li><b>Controls</b> — EventHandler, control aspects (.Value … .RampTime), :Trigger(), [i].Value.</li>
@@ -1187,7 +1178,7 @@ end</code></pre>
           <li><b>Export .qplugx2</b> — encrypted with the official QSC Plugin Encryption Tool (bundled in <code>MODULES/TOOLS/</code>).
             Mode V2 (<i>CoreAndEmulate</i>) needs Q-SYS Designer 9.10 or later.</li>
         </ul>
-        <p>The exported file contains, in this order: <code>PluginInfo</code>, the <code>Preload Code</code> code (if written),
+        <p>The exported file contains, in this order: <code>PluginInfo</code>, the <code>Design Time</code> code (if written),
           <code>GetPrettyName</code>, <code>GetColor</code>,
           <code>GetProperties</code>, <code>RectifyProperties</code> (only if written), <code>GetControls</code>,
           <code>GetPages</code>, <code>GetControlLayout</code>, <code>GetPins</code>, <code>GetComponents</code>,
@@ -1212,7 +1203,7 @@ end</code></pre>
           <li>Array controls with <i>Count source = plugin property</i> reference an existing integer property.</li>
           <li>Scripts compile without syntax errors — the Script Editor shows a red line and a ✕ marker for a syntax
             error while you type (see <a href="#syntax-check" data-goto="syntax-check">Real-time syntax check</a>).</li>
-          <li>Every reserved function that references helpers finds them in the <b>Preload Code</b> tab (otherwise Q-SYS
+          <li>Every reserved function that references helpers finds them in the <b>Design Time</b> tab (otherwise Q-SYS
             reports <i>attempt to call a nil value</i>).</li>
         </ul>
       </section>
@@ -1343,7 +1334,7 @@ Invoke-RestMethod -Method Post -Uri &quot;http://127.0.0.1:$($info.port)/rpc&quo
           <tr><td><code>qplug_guide</code></td><td>Authoring guide (workflow, control types, layout keys, pitfalls). Static — also
             available as MCP resource <code>qplug://guide</code></td></tr>
           <tr><td><code>qplug_get_state</code></td><td>Read the whole project: info, properties, controls + layout, graphics, pins,
-            pages, components/wiring, process graph, scripts, preload and rectify code</td></tr>
+            pages, components/wiring, process graph, scripts, design-time and rectify code</td></tr>
           <tr><td><code>qplug_apply</code></td><td>Batch of operations: <code>set_info</code>, <code>set_plugin</code>,
             <code>add/update/remove_property</code>, <code>-control</code>, <code>-graphic</code>, <code>-pin</code>,
             <code>add/rename/remove/set_active_page</code>, <code>add/set/remove_script</code>, <code>add_component</code>,
@@ -1388,8 +1379,8 @@ Invoke-RestMethod -Method Post -Uri &quot;http://127.0.0.1:$($info.port)/rpc&quo
             it. Check that the plugin <b>Id</b> is unique — two plugins with the same Id never show up together.</td></tr>
           <tr><td>Q-SYS reports <i>attempt to call a nil value (global 'X')</i> or <i>attempt to index a nil value</i></td>
             <td>A reserved function (<code>RectifyProperties</code>, <code>GetControls</code>, <code>GetControlLayout</code>,
-            …) uses a helper function, constant or colour table that is missing. Put that top-level code into the
-            <b>Preload Code</b> tab (see <a href="#preload" data-goto="preload">Preload Code tab</a>).</td></tr>
+            …) uses a helper function, constant or colour table that is missing. Put that design-time code into the
+            <b>Design Time</b> tab (see <a href="#design-time" data-goto="design-time">Design Time tab</a>).</td></tr>
           <tr><td>A control is missing in the Q-SYS panel</td><td>The control has no layout entry (position and size) or its
             <b>Style</b> is <i>None</i>. Place it in the UI Editor and check Properties → Style.</td></tr>
           <tr><td>The plugin panel is bigger than designed</td><td>An element lies outside the panel rectangle — the panel

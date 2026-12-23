@@ -24,8 +24,9 @@ function defaultProject() {
     components: [],            // GetComponents: [{ Name, Type, Props:'key=value' lines }]
     wiringText: '',            // GetWiring: one wire per line "source -> dest1, dest2"
     rectifyCode: '',           // RectifyProperties body (Lua)
-    preludeCode: '',           // design-time top-level Lua (constants, helper functions)
-    propertyCtrlCode: '',      // design-time Lua from the Script Editor tab "Property Ctrl" (SnapshotSelect + UI generator overrides)
+    preludeCode: '',           // legacy (merged into designTimeCode on load)
+    propertyCtrlCode: '',      // legacy (merged into designTimeCode on load)
+    designTimeCode: '',        // design-time Lua from the Script Editor tab "Design Time" (helpers, SnapshotSelect, UI generator overrides)
     snapshots: [],             // named plugin states: [{ id, name, state }]  (state = design state or null)
     activeSnapshot: null,      // id of the snapshot being edited (null = the default state is being edited)
     defaultState: null,        // stored default state while a snapshot is active
@@ -166,14 +167,26 @@ function normalizeProject(p) {
   const active = (typeof p.activeSnapshot === 'string' && p.activeSnapshot && p.defaultState &&
                   snaps.some(s => s.id === p.activeSnapshot)) ? p.activeSnapshot : null;
   const defaultState = active ? normalizeStateFields(p.defaultState) : null;
-  // Property Ctrl: old projects stored just the BODY of SnapshotSelect(props) in
-  // snapshotSelectCode — wrap it into a function (the tab now holds complete functions)
-  let propCtrlCode = (p.propertyCtrlCode == null) ? '' : String(p.propertyCtrlCode);
-  if (p.propertyCtrlCode == null && p.snapshotSelectCode && String(p.snapshotSelectCode).trim()) {
-    const bodyLines = String(p.snapshotSelectCode).replace(/\s+$/, '').split(/\r?\n/);
-    const lastCode = bodyLines.slice().reverse().find(l => l.trim() && !/^\s*--/.test(l)) || '';
-    if (!/^\s*return\b/.test(lastCode)) bodyLines.push('  return "Default"');
-    propCtrlCode = 'function SnapshotSelect(props)\n' + bodyLines.join('\n') + '\nend';
+  // Design Time: the Script Editor's single design-time code block. Old projects kept
+  // two separate fields — "Preload Code" (preludeCode, top-level helpers) and
+  // "Property Ctrl" (propertyCtrlCode, SnapshotSelect + generator overrides). Merge
+  // them here: Preload first, then Property Ctrl. Even older projects stored just the
+  // BODY of SnapshotSelect(props) in snapshotSelectCode — wrap it into a function.
+  let designTimeCode;
+  if (p.designTimeCode != null) {
+    designTimeCode = String(p.designTimeCode);
+  } else {
+    const dtParts = [];
+    if (p.preludeCode && String(p.preludeCode).trim()) dtParts.push(String(p.preludeCode).replace(/\s+$/, ''));
+    let propCtrlCode = (p.propertyCtrlCode == null) ? '' : String(p.propertyCtrlCode);
+    if (p.propertyCtrlCode == null && p.snapshotSelectCode && String(p.snapshotSelectCode).trim()) {
+      const bodyLines = String(p.snapshotSelectCode).replace(/\s+$/, '').split(/\r?\n/);
+      const lastCode = bodyLines.slice().reverse().find(l => l.trim() && !/^\s*--/.test(l)) || '';
+      if (!/^\s*return\b/.test(lastCode)) bodyLines.push('  return "Default"');
+      propCtrlCode = 'function SnapshotSelect(props)\n' + bodyLines.join('\n') + '\nend';
+    }
+    if (propCtrlCode.trim()) dtParts.push(propCtrlCode.replace(/\s+$/, ''));
+    designTimeCode = dtParts.join('\n\n');
   }
   return {
     info: info,
@@ -190,8 +203,7 @@ function normalizeProject(p) {
     components: st.components,
     wiringText: st.wiringText,
     rectifyCode: p.rectifyCode || '',
-    preludeCode: p.preludeCode || '',
-    propertyCtrlCode: propCtrlCode,
+    designTimeCode: designTimeCode,
     snapshots: snaps,
     activeSnapshot: active,
     defaultState: defaultState,
@@ -373,11 +385,11 @@ function activateSnapshot(id) {
   broadcast('selectionChanged');
 }
 
-// opens the Script Editor tab that decides which snapshot applies / generates the UI
-function openPropertyCtrlTab() {
+// opens the Script Editor tab with the design-time Lua (helpers, SnapshotSelect, generator overrides)
+function openDesignTimeTab() {
   if (typeof menuPaneFocus === 'function') menuPaneFocus('script');
   const se = (typeof SCRIPTS === 'function') ? SCRIPTS() : null;
-  if (se && typeof se.showPropertyCtrlTab === 'function') se.showPropertyCtrlTab();
+  if (se && typeof se.showDesignTimeTab === 'function') se.showDesignTimeTab();
 }
 
 // ---------- dirty flag ----------
@@ -785,9 +797,11 @@ function setInfo(field, value) {
   broadcast('projectChanged');
 }
 
-// ---------- plugin-level settings (GetPrettyName / GetColor / GetPins / GetComponents / GetWiring / RectifyProperties) ----------
+// ---------- plugin-level settings (design-time code, GetPrettyName / GetColor / RectifyProperties) ----------
 function setPluginField(key, value) {
-  if (!['prettyName', 'color', 'rectifyCode', 'preludeCode', 'propertyCtrlCode'].includes(key)) return;
+  // preludeCode / propertyCtrlCode = the old split tabs, they now write the merged code
+  if (key === 'preludeCode' || key === 'propertyCtrlCode') key = 'designTimeCode';
+  if (!['prettyName', 'color', 'rectifyCode', 'designTimeCode'].includes(key)) return;
   Project[key] = value == null ? '' : value;
   markDirty();
   saveWorkSteps();

@@ -384,7 +384,7 @@ window.addEventListener('DOMContentLoaded', () => {
     TOP.openDocsAt('snapshots');
   });
   document.getElementById('btnOpenSnapTab').addEventListener('click', () => {
-    TOP.openPropertyCtrlTab();
+    TOP.openDesignTimeTab();
   });
   renderInfo();
   renderSnapshots();
