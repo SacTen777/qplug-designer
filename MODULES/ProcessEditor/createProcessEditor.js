@@ -65,6 +65,9 @@ function pinNames(rule, props, side) {
   var base = side === 'in' ? 'Input' : 'Output';
   function num(k, d) { var v = parseInt(props[k], 10); return isNaN(v) ? d : v; }
   function seq(n) { var a = []; n = Math.max(1, n); for (var i = 1; i <= n; i++) a.push(base + ' ' + i); return a; }
+  // Matrix Mixer: stereo channels are ONE pin each and always follow all mono channels
+  // (Q-SYS help: "The stereo input pairs will always appear after all the mono input channels")
+  function total(monoKey, monoDef, stereoKey) { return Math.max(1, num(monoKey, monoDef)) + Math.max(0, num(stereoKey, 0)); }
   function mcCount() {
     var t = num('multi_channel_type', 1);
     if (t === 1) return 1;
@@ -75,10 +78,15 @@ function pinNames(rule, props, side) {
     case 'none': return [];
     case 'one': return [base];
     case 'mc': return mcCount() === 1 ? [base] : seq(mcCount());
-    case 'n_inputs': return seq(num('n_inputs', 8));
-    case 'n_outputs': return seq(num('n_outputs', 8));
+    case 'n_inputs': return seq(total('n_inputs', 8, 'n_stereo_inputs'));
+    case 'n_outputs':
+      // output count 0 is allowed (Bin Loop: 0 to 128) -> no pins at all
+      if (num('n_outputs', 8) < 1) return [];
+      return seq(total('n_outputs', 8, 'n_stereo_outputs'));
     case 'n_channels': return seq(num('n_channels', 2));
-    case 'n_rooms': return seq(num('n_rooms', 2));
+    case 'n_rooms':
+      // Room Combiner: Type = Stereo gives left + right channel pins per room
+      return seq(num('n_rooms', 2) * (num('multi_channel_type', 1) === 2 ? 2 : 1));
     case 'crossfade':
       if (side === 'in') return ['Input A', 'Input B'];
       return mcCount() === 1 ? ['Output'] : seq(mcCount());
@@ -104,7 +112,23 @@ function pinNames(rule, props, side) {
   return [];
 }
 
-var PIN_PROPS = ['n_inputs', 'n_outputs', 'n_channels', 'n_rooms', 'multi_channel_type', 'multi_channel_count', 'n_taps', 'n_bands'];
+var PIN_PROPS = ['n_inputs', 'n_outputs', 'n_stereo_inputs', 'n_stereo_outputs', 'n_channels', 'n_rooms', 'multi_channel_type', 'multi_channel_count', 'n_taps', 'n_bands'];
+
+// Q-SYS Matrix Mixer: a stereo channel is ONE pin that looks like a mono pin (Q-SYS only
+// shows "mono/stereo" in the hover tooltip), and stereo pins always come after the mono
+// pins. The "(Mono)/(Stereo)" suffix is a preview-only socket LABEL — `name` stays the real
+// Q-SYS pin name ("Input 9") so GetWiring keeps exporting valid pin references.
+function audioSockets(entry, props, side) {
+  var names = pinNames(side === 'in' ? entry.pi : entry.po, props, side);
+  var key = side === 'in' ? 'n_stereo_inputs' : 'n_stereo_outputs';
+  var hasStereo = (entry.p || []).some(function (p) { return p.k === key; });
+  if (!hasStereo) return names.map(function (n) { return { name: n, type: 'audio' }; });
+  var stereo = Math.max(0, parseInt(props[key], 10) || 0);
+  var mono = Math.max(0, names.length - stereo);
+  return names.map(function (n, i) {
+    return { name: n, type: 'audio', label: n + (i >= mono ? ' (Stereo)' : ' (Mono)') };
+  });
+}
 
 // ---------- sync to the project store ----------
 var syncSilent = false;
@@ -191,8 +215,14 @@ function applySockets(node, ins, outs) {
   }
   while ((node.inputs || []).length) node.removeInput(node.inputs.length - 1);
   while ((node.outputs || []).length) node.removeOutput(node.outputs.length - 1);
-  ins.forEach(function (s) { node.addInput(s.name, s.type); });
-  outs.forEach(function (s) { node.addOutput(s.name, s.type); });
+  ins.forEach(function (s) {
+    var inp = node.addInput(s.name, s.type);
+    if (inp && s.label != null) inp.label = s.label;
+  });
+  outs.forEach(function (s) {
+    var outp = node.addOutput(s.name, s.type);
+    if (outp && s.label != null) outp.label = s.label;
+  });
   saved.forEach(function (s) {
     if (s.dir === 'in') {
       var i = node.findInputSlot(s.pin);
@@ -211,8 +241,8 @@ function QCompNode() { }
 
 QCompNode.prototype.rebuildPins = function () {
   var entry = compEntry(this.compType);
-  var ins = pinNames(entry.pi, this.properties, 'in').map(function (n) { return { name: n, type: 'audio' }; });
-  var outs = pinNames(entry.po, this.properties, 'out').map(function (n) { return { name: n, type: 'audio' }; });
+  var ins = audioSockets(entry, this.properties, 'in');
+  var outs = audioSockets(entry, this.properties, 'out');
   // control pins (from the Q-SYS help "Control Pins" tables)
   var ctrl = (typeof QSYS_CONTROL_PINS !== 'undefined' && QSYS_CONTROL_PINS[this.compType]) || [];
   ctrl.forEach(function (p) {
@@ -224,8 +254,8 @@ QCompNode.prototype.rebuildPins = function () {
   this.size[1] = Math.max(46, 26 + rows * 20 + 14);
   // width: input labels are drawn left, output labels right – reserve room for both
   var longestIn = 0, longestOut = 0;
-  ins.forEach(function (s) { longestIn = Math.max(longestIn, String(s.name).length); });
-  outs.forEach(function (s) { longestOut = Math.max(longestOut, String(s.name).length); });
+  ins.forEach(function (s) { longestIn = Math.max(longestIn, String(s.label || s.name).length); });
+  outs.forEach(function (s) { longestOut = Math.max(longestOut, String(s.label || s.name).length); });
   this.size[0] = Math.min(460, Math.max(170, Math.round((longestIn + longestOut) * 6.6) + 34));
 };
 
@@ -628,6 +658,20 @@ function propDefault(p) {
   return (d == null) ? '' : String(d);
 }
 
+// Range of a catalog property; the documented default is ALWAYS allowed.
+// (e.g. Matrix Mixer "Stereo" is documented "1 - 256*" but defaults to 0, so 0 must stay reachable)
+function propBounds(p) {
+  var rng = parsePropRange(p);
+  if (rng.kind === 'range') {
+    var d = propDefault(p);
+    if (typeof d === 'number' && !isNaN(d)) {
+      if (rng.min != null && d < rng.min) rng.min = d;
+      if (rng.max != null && d > rng.max) rng.max = d;
+    }
+  }
+  return rng;
+}
+
 function getNodeInfo(id) {
   var n = (graph._nodes || []).find(function (x) { return x.id === id; });
   if (!n) return null;
@@ -638,7 +682,7 @@ function getNodeInfo(id) {
       tip: 'Name used in GetComponents / GetWiring (no spaces)'
     }];
     (entry.p || []).forEach(function (p) {
-      var rng = parsePropRange(p);
+      var rng = propBounds(p);
       var isNum = (p.ty === 'integer' || p.ty === 'float');
       var type = (p.ty === 'boolean') ? 'boolean' : (p.ty === 'string' ? 'text' : (rng.kind === 'enum' ? 'enum' : 'number'));
       var tip = p.k;
@@ -707,7 +751,7 @@ function setNodeProperty(id, key, value) {
     var entry = compEntry(n.compType);
     var def = (entry.p || []).find(function (p) { return p.k === key; });
     if (def) {
-      var rng = parsePropRange(def);
+      var rng = propBounds(def);
       if (def.ty === 'boolean') {
         value = !!value;
       } else if (def.ty === 'integer' || def.ty === 'float') {

@@ -12,8 +12,8 @@ function renderFader(l, name, index, arrayCount) {
 
   // thumb colour: Q-SYS uses the layout Color (default: pale yellow); the track is grey
   const thumbColor = (typeof l.Color === 'string' && l.Color) ? l.Color : '#f4ee8c';
-  const edge = (typeof l.StrokeColor === 'string' && l.StrokeColor) ? l.StrokeColor : '#7b7b7b';
-  const trackFill = '#c8c8c8';
+  const edge = (typeof l.StrokeColor === 'string' && l.StrokeColor) ? l.StrokeColor : '#696969';
+  const trackFill = '#d3d3d3';
   const border = '1px solid ' + edge;
   const shadow = '1px 1px 2px rgba(0,0,0,.28)';
 
@@ -25,7 +25,8 @@ function renderFader(l, name, index, arrayCount) {
   area.style.height = (horiz ? areaCross : g.areaLen) + 'px';
 
   const ctr = areaCross / 2;
-  const tThick = Math.max(3, Math.round(areaCross * 0.17));    // thin track (Classic / Round / Square)
+  // Q-SYS: thin slot (~5.5 px on a 46 px wide fader), light grey fill, 1 px outline
+  const tThick = Math.max(3, Math.round(areaCross * 0.12));    // thin track (Classic / Round / Square)
   const barThick = Math.max(4, Math.round(areaCross * 0.9));   // wide bar (None / Tick)
   const rect = function (cls, along, crossSz, radius, bg, borderStyle) {
     // along = position/size on the track axis, crossSz = size across the track
@@ -60,10 +61,10 @@ function renderFader(l, name, index, arrayCount) {
     const ss = Math.max(6, Math.round(areaCross * 0.82));
     rect('fader-thumb fader-square', thumbEnd(ss), [ss, 0], 2, thumbColor, border);
   } else {
-    // Classic: rounded pill thumb on a thin track
+    // Classic: rounded pill thumb on a thin track (Q-SYS: ~0.84 x 0.36 of the fader width)
     track(tThick);
-    const pAlong = Math.max(6, Math.round(areaCross * 0.33));
-    const pCross = Math.max(6, Math.round(areaCross * 0.82));
+    const pAlong = Math.max(6, Math.round(areaCross * 0.36));
+    const pCross = Math.max(6, Math.round(areaCross * 0.84));
     rect('fader-thumb fader-classic', thumbEnd(pAlong), [pCross, 0], Math.round(Math.min(pAlong, pCross) / 2), thumbColor, border);
   }
 

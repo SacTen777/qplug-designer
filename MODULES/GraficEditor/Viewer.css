@@ -14,10 +14,11 @@
   transform-origin: 0 0;
 }
 
-/* the plugin panel area (size = plugin Width/Height, grows with content) */
+/* the plugin panel area (size = plugin Width/Height, grows with content) – sits inside
+   the .qsys-window frame (Viewer.css) which draws border, title bar and margin around it */
 .canvas {
   background: #f0f0f1;
-  border: 1px solid #4a4a4a;
+  border: 0;
   box-sizing: border-box;
 }
 
@@ -29,26 +30,40 @@
   pointer-events: auto;
 }
 
-/* Q-SYS plugin window title bar – decorative, sits directly above the panel
-   (same look as a plugin window in Q-SYS Designer: steel blue bar, bold white
-   label "Name vVersion", dark close glyph on the right) */
-.qsys-titlebar {
+/* Q-SYS plugin window chrome around the panel (decorative, measured in Q-SYS Designer):
+   slate-gray title bar #708090 (20 px, Arial bold 12 px, plugin name only, fat dark close X),
+   1 px #708090 outer border, light frame (#f0f8ff line + #f0f0f1 margin) around the canvas,
+   5 px rounded bottom corners. Window spans 6 px left/right/bottom and 27 px above the canvas. */
+.qsys-window {
   position: absolute;
-  left: -0px;
-  right: -0px;
-  top: -28px;
-  height: 28px;
-  background: #4682b4;
+  left: -6px;
+  top: -27px;
+  width: calc(100% + 12px);
+  height: calc(100% + 33px);
+  box-sizing: border-box;
+  background: #ffffff;
+  border: 1px solid #708090;
+  border-radius: 0 0 8px 8px;
+  box-shadow: inset 0 0 0 1px #f0f8ff;
+  padding: 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+.qsys-titlebar {
+  position: relative;
+  height: 23px;
+  box-sizing: border-box;
+  border-bottom: 2px solid #f0f8ff;
+  background: #708090;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .24);
   color: #ffffff;
-  font-family: 'Segoe UI', Tahoma, sans-serif;
-  font-size: 13px;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 12px;
   font-weight: 700;
   display: flex;
   align-items: center;
-  padding: 0 7px 0 8px;
-  box-sizing: border-box;
-  pointer-events: none;
-  user-select: none;
+  padding: 0 5px 0 5px;
   white-space: nowrap;
   overflow: hidden;
 }
@@ -57,13 +72,14 @@
   flex: 1 1 auto;
   overflow: hidden;
   text-overflow: ellipsis;
+  line-height: 18px;
 }
 
 .qsys-close {
   position: relative;
   flex: 0 0 auto;
-  width: 14px;
-  height: 14px;
+  width: 11px;
+  height: 11px;
   margin-left: 10px;
 }
 
@@ -71,12 +87,12 @@
 .qsys-close::after {
   content: '';
   position: absolute;
-  left: 0;
-  top: 5.5px;
+  left: -1.5px;
+  top: 4px;
   width: 14px;
   height: 3px;
-  border-radius: 1px;
-  background: #1c2b38;
+  border-radius: 2px;
+  background: #1a1a1b;
 }
 
 .qsys-close::before { transform: rotate(45deg); }

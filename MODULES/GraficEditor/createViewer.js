@@ -121,14 +121,12 @@ function render() {
   els.style.height = H + 'px';
   document.getElementById('infoboxRight').textContent = W + ' × ' + H + '  ·  ' + page;
 
-  // Q-SYS plugin window title bar (decorative): "Name vVersion"
+  // Q-SYS plugin window title bar (decorative): Q-SYS shows the plugin name only (no version)
   const titleEl = document.getElementById('qsysTitleText');
   if (titleEl) {
     const nm = String(P().info.Name || '').trim() || 'Plugin';
-    let ver = String(P().info.Version || '').trim();
-    if (ver && !/^v/i.test(ver)) ver = 'v' + ver;
-    titleEl.textContent = ver ? nm + ' ' + ver : nm;
-    titleEl.title = titleEl.textContent;
+    titleEl.textContent = nm;
+    titleEl.title = nm;
   }
 
   restoreSelection();
@@ -270,16 +268,18 @@ function fitView(maxZoom) {
     return;
   }
   const w = canvasWidth(), h = canvasHeight();
-  const BAR = 28;   // decorative Q-SYS title bar above the panel
+  const BAR = 27;   // decorative Q-SYS window chrome above the panel (title bar + frame)
+  const FRAME = 6;  // frame margin left/right/bottom of the panel
   // safety margin on every side: clears the align-controls (top centre, ~50 px),
   // the zoom-controls (top right, ~50 px wide) and the Q-SYS title bar – the panel
   // stays centred, it is just zoomed out a bit more
   const M = 80;
   const availW = Math.max(40, rect.width - M * 2);
   const availH = Math.max(40, rect.height - M * 2);
-  // initial view: never above 100 %; the Center button (startView) also zooms IN to fit
-  const cap = maxZoom || 1;
-  const z = Math.min(availW / w, availH / (h + BAR), cap);
+  // zoom to fit the pane in both directions (in AND out) – the start view and the
+  // Center button (startView) behave exactly the same, so the panel arrives fitted
+  const cap = maxZoom || 8;
+  const z = Math.min(availW / (w + FRAME * 2), availH / (h + BAR + FRAME), cap);
   viewer.setZoom(Math.max(0.1, z));
   viewer.scrollCenter();
   moveable && moveable.updateRect();
@@ -288,8 +288,8 @@ function fitView(maxZoom) {
   lastFitH = rect.height;
   userViewAdjusted = false;
 }
-// Center view: fit the zoom to the panel and center it (also zooms in for small panels)
-function startView() { fitView(8); }
+// Center view button: fit zoom + centre (same as the start view)
+function startView() { fitView(); }
 function ensureView() {
   if (!viewFitted && firstRenderDone) fitView();
 }

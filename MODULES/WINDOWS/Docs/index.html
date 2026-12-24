@@ -164,11 +164,11 @@
       <!-- ============================== GRAPHIC EDITOR ============================== -->
       <section id="graphic-editor" data-title="UI Editor">
         <h1>UI Editor</h1>
-        <p>The UI Editor shows the plugin panel exactly as it will appear in Q-SYS Designer. The light area is the
-          panel (<b>Panel Width × Panel Height</b> from Plugin Info); it grows automatically if elements are placed outside.
-          Directly above the panel sits a blue title bar with the plugin label (<b>Name vVersion</b>) and a close glyph —
-          purely decorative, it makes the canvas look like a plugin window in Q-SYS Designer. It scales and moves with
-          the panel and is not part of the exported plugin.</p>
+        <p>The UI Editor shows the plugin panel exactly as it will appear in Q-SYS Designer. The panel
+          (<b>Panel Width × Panel Height</b> from Plugin Info) sits inside a frame that looks like the plugin window
+          in Q-SYS Designer: a slate-gray title bar (<b>#708090</b>) with the plugin <b>Name</b> and a close glyph,
+          a light frame around the panel and slightly rounded bottom corners. It is purely decorative — it scales and
+          moves with the panel and is not part of the exported plugin.</p>
         <figure>
           <img src="img/graphic-editor.png" alt="UI Editor">
           <figcaption>UI Editor with a header, a group box, labels, a knob, a button, an LED and a fader.</figcaption>
@@ -219,7 +219,11 @@
             box (left of a horizontal fader, below a vertical one).</li>
           <li><b>Meter</b> — <b>Meter style</b> <code>Segmented</code> draws stacked blocks, every other style one solid bar;
             <b>Show textbox</b> as above.</li>
-          <li><b>Knob</b> — drawn as the Q-SYS knob (dome on a rectangular base) in the layout <b>Color</b>.</li>
+          <li><b>Knob</b> — drawn like the Q-SYS knob: the half-circle dome is as wide as the control (dome height =
+            half the width) and the body below it stretches to the control height — a control that is only half as
+            tall as wide is just the dome, a tall one gets a long body. The knob itself is ghost white with a grey
+            outline, a line between dome and body and a soft shadow on the left of the dome (Q-SYS ignores the layout
+            <b>Color</b> for the knob body; the outline uses <b>Stroke color</b> / <b>Stroke width</b>).</li>
           <li><b>Group Box</b> — rounded frame whose title sits in a notch cut into the top border (<b>Text align</b> Left /
             Center / Right); <b>Fill</b> paints the interior, <b>Corner radius</b> rounds the corners, <b>Stroke width</b> and
             <b>Stroke color</b> the outline.</li>
@@ -492,10 +496,15 @@ end</code></pre>
         </figure>
         <ul>
           <li><b>Component name</b> — the name used in <code>GetComponents</code> / <code>GetWiring</code>.</li>
-          <li>All catalog properties of the component: numbers with their range (values are clamped), dropdowns for
-            enumerations, checkboxes for booleans. The small line under each name shows the Lua key and the range.</li>
+          <li>All catalog properties of the component: numbers with their range (values are clamped to the range;
+            a documented default below the range — e.g. Matrix Mixer <b>Stereo</b> = 0 — stays selectable),
+            dropdowns for enumerations, checkboxes for booleans. The small line under each name shows the Lua key and the range.</li>
           <li><b>↺</b> resets a value to its default; the <b>filter</b> box finds properties quickly.</li>
-          <li>Properties that change the node's pins (<code>n_inputs</code>, …) are marked with a blue bar.</li>
+          <li>Properties that change the node's pins (input/output count, stereo channels, type, bands, taps, rooms) are
+            marked with a blue bar — the node's sockets update right away. Stereo channels add one pin each, after the
+            mono channels (e.g. a Matrix Mixer with 8 mono + 2 stereo inputs shows Input 1 … Input 8, Input 9, Input 10);
+            the node labels its sockets <b>(Mono)</b> / <b>(Stereo)</b> so they are easy to tell apart. The suffix is
+            display only — <code>GetWiring</code> keeps the plain Q-SYS pin names (<code>Mixer1 Input 9</code>).</li>
           <li><b>Controls (runtime)</b> lists the component's runtime controls (name, type, direction) for scripting.</li>
           <li>Components without design-time properties (e.g. <i>Ping</i>) say so and still list their runtime controls.</li>
         </ul>
