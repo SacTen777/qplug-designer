@@ -15,10 +15,11 @@
       <div class="section-title" id="cp-BaseTitle">Element</div>
       <div class="rows">
         <label id="cp-NameLabel">Name<input id="cp-Name" type="text"></label>
-        <label id="cp-TypeLabel">Control type
-          <select id="cp-Type">
-            <option>Text</option><option>Button</option><option>Knob</option>
-            <option>Indicator</option><option>Fader</option><option>Label</option>
+        <label id="cp-StyleLabel">Display style
+          <select id="cp-Style">
+            <option>Button</option><option>Text</option><option>Knob</option><option>Fader</option>
+            <option>Meter</option><option>Led</option><option>Indicator</option>
+            <option>ListBox</option><option>ComboBox</option><option>Media</option><option>None</option>
           </select>
         </label>
         <label id="cp-GfxTypeLabel">Graphic type<input id="cp-GfxType" type="text" disabled></label>
@@ -42,6 +43,7 @@
           <select id="cs-Dir">
             <option value="v">Vertical (top &rarr; bottom)</option>
             <option value="h">Horizontal (left &rarr; right)</option>
+            <option value="none">No Stacking (place elements individually)</option>
           </select>
         </label>
         <label>Count source
@@ -54,13 +56,9 @@
       <div class="grid2" id="cs-fixed">
         <label>Elements<input id="cs-Count" type="number" min="1" max="999"></label>
       </div>
-      <div class="grid2">
-        <label title="Space between the array elements in px (layout Spacing)">Gap (px)<input id="cs-Gap" type="number" min="0" max="999"></label>
-        <label title="Edit a single array element separately — in Q-SYS every element (NAME 1, NAME 2 …) has its own layout entry">Edit element
-          <select id="cs-Elem"></select>
-        </label>
+      <div class="grid2" id="cs-GapRow">
+        <label title="Space between the stacked array elements in px (layout Spacing)">Gap (px)<input id="cs-Gap" type="number" min="0" max="999"></label>
       </div>
-      <div id="cs-ElemHint" class="elem-hint" style="display:none"></div>
       <div class="grid2" id="cs-prop" style="display:none">
         <label>Property<select id="cs-Prop"></select></label>
         <label>Start value<input id="cs-Start" type="number" min="1"></label>
@@ -72,13 +70,6 @@
     <div class="section" id="cp-StyleSec">
       <div class="section-title">Style (Q-SYS layout)</div>
       <div class="rows">
-        <label id="cp-StyleLabel">Display style
-          <select id="cp-Style">
-            <option>Button</option><option>Text</option><option>Knob</option><option>Fader</option>
-            <option>Meter</option><option>Led</option><option>Indicator</option>
-            <option>ListBox</option><option>ComboBox</option><option>Media</option><option>None</option>
-          </select>
-        </label>
         <label id="cp-ColorLabel">Color<div class="colorrow"><button id="cp-Color" class="swatch" title="Pick a color"></button><button id="cp-ColorClear" class="mini" title="Reset">&times;</button></div></label>
         <label id="cp-TextColorLabel">Text color<div class="colorrow"><button id="cp-TextColor" class="swatch" title="Pick a color"></button><button id="cp-TextColorClear" class="mini" title="Reset">&times;</button></div></label>
         <label id="cp-FillLabel">Fill (background)<div class="colorrow"><button id="cp-Fill" class="swatch" title="Pick a color"></button><button id="cp-FillClear" class="mini" title="Reset">&times;</button></div></label>

@@ -373,10 +373,22 @@ function QControlsNode(title) {
 }
 QControlsNode.title = 'Controls';
 QControlsNode.desc = 'plugin controls (GetControls)';
+// Q-SYS control pins: one pin per control; an array control (Count > 1 or property driven)
+// gets one pin PER ELEMENT, named "Name 1" … "Name N" (Q-SYS numbers the array elements,
+// same names as the layout entries)
+function controlSocketNames() {
+  var out = [];
+  ((P().controls) || []).forEach(function (c) {
+    var n = Math.max(1, Math.floor((TOP.controlCount ? TOP.controlCount(c.Name) : c.Count) || 1) || 1);
+    if (n > 1) { for (var i = 1; i <= n; i++) out.push(c.Name + ' ' + i); }
+    else out.push(c.Name);
+  });
+  return out;
+}
 QControlsNode.prototype.applyControls = function () {
-  var ctrls = ((P().controls) || []).map(function (c) { return c.Name; });
+  var ctrls = controlSocketNames();
   var sig = this.properties.dir + '|' + ctrls.join('|');
-  if (this._ctrlSig === sig) return;
+  if (this._ctrlSig === sig) { this.setDirtyCanvas(true, true); return; }
   this._ctrlSig = sig;
   var socks = ctrls.map(function (n) { return { name: n, type: 'control' }; });
   if (this.properties.dir === 'in') {
@@ -392,6 +404,9 @@ QControlsNode.prototype.applyControls = function () {
     this.bgcolor = '#1b242a';
     this.boxcolor = '#4d6a7a';
   }
+  var longest = 0;
+  ctrls.forEach(function (n) { longest = Math.max(longest, String(n).length); });
+  this.size[0] = Math.min(360, Math.max(170, Math.round(longest * 6.6) + 34));
   this.size[1] = Math.max(46, 26 + Math.max(1, ctrls.length) * 20 + 14);
 };
 QControlsNode.prototype.onPropertyChanged = function () {
@@ -729,12 +744,12 @@ function getNodeInfo(id) {
     };
   }
   if (n.kind === 'controls') {
-    var ctrls = (P().controls || []).map(function (c) { return c.Name + ' (' + c.ControlType + ')'; });
+    var ctrls = controlSocketNames();
     return {
       id: n.id, kind: 'controls',
       title: n.title,
-      info: 'Controls of the Graphic Editor (GetControls) – locked',
-      props: [{ key: 'controls', label: 'Controls', type: 'text', value: ctrls.join(', ') || '(no controls yet)', readonly: true }]
+      info: 'Controls of the Graphic Editor (GetControls) – locked · ' + ctrls.length + ' pin' + (ctrls.length === 1 ? '' : 's'),
+      props: [{ key: 'controls', label: 'Pins', type: 'text', value: ctrls.join(', ') || '(no controls yet)', readonly: true }]
     };
   }
   return null;

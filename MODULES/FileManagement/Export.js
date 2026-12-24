@@ -279,16 +279,41 @@ function layoutLines(project, page, ranker, indent) {
       ? Math.max(1, Math.floor(ctrl.Count) || 1)
       : (ctrl && ctrl.Count > 1 ? Math.floor(ctrl.Count) : 1);
     // common style fields (identical for every array element)
-    const styleParts = [];
-    if (l.Invisible) styleParts.push('Style = "None"');   // hidden in the Layers list (pins stay)
-    else if (qsysLayoutStyle(l)) styleParts.push('Style = ' + luaStr(qsysLayoutStyle(l)));
-    styleParts.push(...layoutStyleExtras(l, ctrl));
-    if (l.Style === 'Label' && !l.IsReadOnly) styleParts.push('IsReadOnly = true');
-    if (l.ZOrder !== undefined && l.ZOrder !== null && l.ZOrder !== '') {
-      styleParts.push('ZOrder = ' + luaNum(l.ZOrder));      // explicit ZOrder (e.g. from an original plugin)
-    } else if (ranker) {
-      const z = ranker('ctrl', name, page);
-      if (z !== null) styleParts.push('ZOrder = ' + z);
+    const stylePartsFor = (src) => {
+      const sp = [];
+      if (src.Invisible) sp.push('Style = "None"');   // hidden in the Layers list (pins stay)
+      else if (qsysLayoutStyle(src)) sp.push('Style = ' + luaStr(qsysLayoutStyle(src)));
+      sp.push(...layoutStyleExtras(src, ctrl));
+      if (src.Style === 'Label' && !src.IsReadOnly) sp.push('IsReadOnly = true');
+      if (src.ZOrder !== undefined && src.ZOrder !== null && src.ZOrder !== '') {
+        sp.push('ZOrder = ' + luaNum(src.ZOrder));      // explicit ZOrder (e.g. from an original plugin)
+      } else if (ranker) {
+        const z = ranker('ctrl', name, page);
+        if (z !== null) sp.push('ZOrder = ' + z);
+      }
+      return sp;
+    };
+    const styleParts = stylePartsFor(l);
+
+    if (l.Direction === 'none' && (isProp || arrCount > 1)) {
+      // No Stacking: every array element has its own layout entry layout["NAME i"] with its
+      // own position / size / style (per-element layouts in l.PageElements[page]); no loop,
+      // so "{i}" is replaced by the element number directly
+      const pe = (l.PageElements && l.PageElements[page]) || {};
+      for (let i = 1; i <= arrCount; i++) {
+        const src = Object.assign({}, l, pe[String(i)] || {});
+        const ep = [];
+        const pn = src.PrettyName
+          ? luaStr(String(src.PrettyName).replace(/\{i\}/g, String(i)))
+          : luaStr(name + ' ' + i);
+        ep.push('PrettyName = ' + pn);
+        stylePartsFor(src).filter(p => !/^Legend = /.test(p)).forEach(p => ep.push(p));
+        if (src.Legend) ep.push('Legend = ' + luaStr(String(src.Legend).replace(/\{i\}/g, String(i))));
+        ep.push('Position = ' + luaTable(src.Position || [0, 0]));
+        ep.push('Size = ' + luaTable(src.Size || [100, 24]));
+        L.push(indent + 'layout' + key(name + ' ' + i) + ' = { ' + ep.join(', ') + ' }');
+      }
+      return;
     }
 
     if (isProp || arrCount > 1) {

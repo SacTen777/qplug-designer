@@ -183,7 +183,8 @@
           <li>The search box filters the list.</li>
         </ul>
         <p><b>Controls</b> — Button, Text, Indicator, Knob, Fader. A control also gets an entry in <code>GetControls</code>;
-          its name is used in Lua as <code>Controls.&lt;Name&gt;</code>. <b>Graphics</b> — Group Box, Label, Text, Header,
+          its name is used in Lua as <code>Controls.&lt;Name&gt;</code>. New controls get a default size (Knob 36 × 36,
+          Button 70 × 24, others 100 × 24). <b>Graphics</b> — Group Box, Label, Text, Header,
           Rectangle, Image, SVG. Graphics are decoration only.</p>
 
         <h2>Alignment toolbar</h2>
@@ -195,7 +196,9 @@
         <ul>
           <li><b>Click</b> an element to select it. <b>Ctrl+click</b> or <b>Shift+click</b> adds/removes elements (multi-select).</li>
           <li><b>Drag</b> on empty space to draw a rubber band and select everything it touches.</li>
-          <li>Drag the selection to move it; use the eight handles to resize it. With several elements selected, dragging moves the whole group.</li>
+          <li>Drag the selection to move it; use the eight handles to resize it — the element redraws live while you drag
+            a handle (knob, fader, meters, text … all scale with the mouse; the new size is saved when you release it).
+            With several elements selected, dragging moves the whole group.</li>
           <li><b>Arrow keys</b> nudge the selection by 1 px.</li>
           <li><b>Delete</b> / <b>Backspace</b> removes the selected elements.</li>
           <li><b>Double-click</b> a control to rename it, or a text graphic to edit its text.</li>
@@ -430,7 +433,11 @@ end</code></pre>
         <h2>Element section</h2>
         <ul>
           <li><b>Name</b> — control name (<code>Controls.&lt;Name&gt;</code> in Lua).</li>
-          <li><b>Control type</b> — Button, Text, Indicator, Knob, Fader or Label.</li>
+          <li><b>Display style</b> — how the control looks in Q-SYS (Button, Text, Knob, Fader, Meter, Led, Indicator,
+            ListBox, ComboBox, Media, None). It also sets the Q-SYS control type (GetControls <code>ControlType</code>)
+            automatically: Button → Button, Knob / Fader → Knob, Meter / Led / Indicator → Indicator, Text / ComboBox /
+            ListBox → Text — the same pairing Q-SYS uses between a layout style and its control type. Styles without a
+            counterpart (None, Media) leave the control type as it is. There is no separate control-type field.</li>
           <li><b>Pretty name</b> — group/name shown in the Q-SYS control panel (<code>Group~Name</code>).</li>
           <li><b>Legend / Text</b> — button label or text of a text element.</li>
           <li><b>X / Y / Width / Height</b> — position and size in pixels.</li>
@@ -440,19 +447,28 @@ end</code></pre>
         <h2>Array Elements</h2>
         <p>Makes a control repeat N times (e.g. a row of buttons):</p>
         <ul>
-          <li><b>Stacking</b> — Vertical (top → bottom) or Horizontal (left → right).</li>
+          <li><b>Stacking</b> — <i>Vertical</i> (top → bottom), <i>Horizontal</i> (left → right) or
+            <b>No Stacking</b> (place the elements individually).</li>
           <li><b>Count source</b> — <i>Fixed count</i> (number below) or <i>Plugin property</i>
-            (the count comes from an integer property, e.g. <code>InputCount</code>; a property is created automatically if needed).</li>
+            (the count comes from an integer property, e.g. <code>InputCount</code>; a property is created automatically if needed).
+            With <b>No Stacking</b> the count is always <i>Fixed count</i> (the select switches over and is locked).</li>
           <li>With a property: choose the property and its <b>Start</b> value, <b>Min</b> and <b>Max</b>.</li>
-          <li><b>Gap (px)</b> — space between the array elements (default 3 px). The exported layout loop uses
-            <code>Size + Gap</code> as the step between the copies.</li>
+          <li><b>Gap (px)</b> — space between the stacked array elements (default 3 px). The exported layout loop uses
+            <code>Size + Gap</code> as the step between the copies. Not shown with <b>No Stacking</b> (there is no automatic
+            grid — the elements sit where you put them).</li>
         </ul>
-        <p><b>Edit element</b> — in Q-SYS every element of an array has its own layout entry (<code>NAME 1</code>,
-          <code>NAME 2</code>, …). <i>All elements (base)</i> edits the shared layout (the normal case). Pick a single
-          element (<i>1: NAME 1</i>, …) to give it its own position, size or style — e.g. different column positions on
-          another page, or a different look for one button. Elements with their own layout are marked with a <b>•</b> in
-          the list. While an element is selected a hint line below shows which element is being edited and offers
-          <b>Reset</b>, which drops the element's own layout and returns it to the base layout.</p>
+        <h2>Editing single array elements (No Stacking)</h2>
+        <p>With <b>Stacking</b> Vertical/Horizontal the whole control is edited as one (style, position, size, gap apply to
+          every element; Q-SYS stacks the copies automatically). To give the elements their own position, size or style,
+          set <b>Stacking</b> to <b>No Stacking</b>:</p>
+        <ul>
+          <li>Every element gets its own layout (Q-SYS: <code>layout["NAME 1"]</code>, <code>layout["NAME 2"]</code>, …),
+            starting at the positions the elements had before the switch.</li>
+          <li><b>Click an element in the UI Editor</b> to edit it on its own — drag or resize it, or change its position,
+            size, colours, font … in the Properties pane. The Properties pane then shows that element's own layout.</li>
+          <li>A control selected in the Layers pane edits the <b>base layout</b> (shared defaults, used for new elements).</li>
+          <li>Switching back to Vertical/Horizontal drops the per-element layouts and stacks from element 1's position.</li>
+        </ul>
 
         <h2>Control (Q-SYS GetControls)</h2>
         <table class="ref">
@@ -470,9 +486,9 @@ end</code></pre>
         <p>New elements are created with Q-SYS defaults already filled in (font Roboto 12 Regular, text colour black,
           stroke 1 px black, margin 0, padding 1, alignment Center, plus the typical colour and corner radius of the
           element type) — the fields below show real values right away and the exported layout matches the preview.</p>
-        <p>Everything that controls the look of the element: <b>Display style</b> (Button, Text, Knob, Fader, Meter, Led,
-          Indicator, ListBox, ComboBox, Media, None), colours (Color, Text color, Fill, Stroke color, Off color,
-          Background color, Icon color), <b>Stroke width</b>, <b>Corner radius</b>, <b>Margin</b>, <b>Padding</b>,
+        <p>Everything that controls the look of the element (besides the <b>Display style</b> under <b>Name</b>):
+          colours (Color, Text color, Fill, Stroke color, Off color, Background color, Icon color), <b>Stroke width</b>,
+          <b>Corner radius</b>, <b>Margin</b>, <b>Padding</b>,
           <b>Font size</b>, <b>Font</b>, <b>Font style</b> (dropdown with the Q-SYS styles of the selected font — e.g. Roboto:
           Thin, Thin Italic, Light, Light Italic, Regular, Italic, Medium, Medium Italic, Bold, Bold Italic, Black,
           Black Italic; Montserrat also has ExtraLight, SemiBold, ExtraBold), <b>Text align</b>, <b>Vertical align</b>, <b>Word wrap</b>,
@@ -481,10 +497,11 @@ end</code></pre>
           (Standard, Level, Reduction, Gain, Segmented, RefMicLevelRatio), <b>Segment count</b> (3–100, only for
           Segmented meters), <b>Fader style</b> (Classic, Round, Square, Tick, None, Custom), <b>Led style</b>
           (Normal, TriColor) and <b>CSS class name</b>.</p>
-        <p>The <b>Style</b> section comes first; the type fields that belong to the control type (GetControls) — <b>Button
-          type</b>, <b>Control unit</b>, <b>Indicator type</b> (incl. StatusGP), <b>Led style</b> — sit below it in the
-          <b>Control</b> section. They follow the <b>control type</b>, not the display style: an Indicator control shows its
-          Indicator type even when it is displayed as Meter, Text or None.</p>
+        <p>The type fields that belong to the control type (GetControls) — <b>Button
+          type</b>, <b>Control unit</b>, <b>Indicator type</b> (incl. StatusGP), <b>Led style</b> — sit below the
+          <b>Style</b> section in the <b>Control</b> section. They follow the <b>control type</b>, not the display style:
+          an Indicator control shows its Indicator type even when it is displayed as Meter, Text or None. Picking a new
+          <b>Display style</b> switches the control type with it (see <i>Element section</i> above).</p>
         <div class="note">Colours are picked with the colour picker (click the swatch) and stored as <code>#rrggbb</code>.
           The <b>×</b> button next to a swatch resets the colour to the Q-SYS default.</div>
 
@@ -1102,7 +1119,9 @@ end</code></pre>
         <table class="ref">
           <tr><th>Node</th><th>Meaning</th></tr>
           <tr><td><b>Plugin In / Plugin Out</b></td><td>One locked node per pin from <b>Plugin Setup → Pins</b> (audio and serial).</td></tr>
-          <tr><td><b>Controls-IN / Controls-OUT</b></td><td>Locked nodes with all controls of the UI Editor — connect them to control pins of components.</td></tr>
+          <tr><td><b>Controls-IN / Controls-OUT</b></td><td>Locked nodes with all controls of the UI Editor — connect them to control pins of components.
+            An array control (Count &gt; 1) gets one pin per element, named <code>NAME 1</code> … <code>NAME N</code> like the
+            controls/layout entries in Q-SYS.</td></tr>
         </table>
         <p>Locked nodes cannot be deleted or moved by accident; they follow the pins and controls automatically.</p>
 

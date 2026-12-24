@@ -112,10 +112,12 @@ async function objectSelection(element) {
     e.target.style.width = Math.round(e.width) + 'px';
     e.target.style.height = Math.round(e.height) + 'px';
     e.target.style.transform = e.drag.transform;
+    // live preview: redraw the element for the new size (rAF-throttled, see createViewer.js)
+    if (typeof scheduleLiveResize === 'function') scheduleLiveResize(e.target, e.width, e.height);
   });
   moveable.on('resizeEnd', e => {
     if (!e.lastEvent) return;
-    const it = itemOf(e.target);
+    const it = editTargetOf(e.target);
     if (it) it.Size = [Math.max(5, Math.round(e.lastEvent.width)), Math.max(5, Math.round(e.lastEvent.height))];
     commitTransform(e.target);
   });
@@ -131,8 +133,12 @@ function removeHandler(arg) {
 }
 
 // push the current DOM selection to the store (Layers / Control Properties sync)
+// (the array element index is passed too — No Stacking mode edits single elements)
 function syncSelectionToStore() {
-  TOP.setSelected(Array.from(document.querySelectorAll('.selected01')).map(el => el.dataset.key));
+  const els = Array.from(document.querySelectorAll('.selected01'));
+  const last = els.length ? els[els.length - 1] : null;
+  const idx = (last && last.dataset.kind === 'ctrl') ? (parseInt(last.dataset.index, 10) || null) : null;
+  TOP.setSelected(els.map(el => el.dataset.key), idx);
 }
 
 // external selection (Layers pane click etc.) -> apply it in the editor

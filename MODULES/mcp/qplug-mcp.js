@@ -92,6 +92,8 @@ const GUIDE = `# QPlug Designer MCP – authoring guide
   integer/double use Min/Max; enum needs Choices (array of strings); boolean is a Yes/No combo.
 - controls (GetControls + layout):
   ControlType: Button | Text | Indicator | Knob | Fader | Label  (Fader exports as Knob + Style Fader; Label as Text + IsReadOnly).
+    In the Properties pane there is no separate control-type field: the ControlType follows the layout Style (Display style) —
+    Button → Button, Knob/Fader → Knob, Meter/Led/Indicator → Indicator, Text/ComboBox/ListBox → Text. Via MCP it can still be set explicitly.
   control fields: ButtonType (Toggle|Momentary|Trigger|StateTrigger|On|Off|Custom), ControlUnit (dB|Hz|Float|Integer|Pan|Percent|Position|Seconds),
     IndicatorType (Led|Meter|Text|Status), Min, Max, DefaultValue, PinStyle (Input|Output|Both|None), UserPin, Icon, IconType (Icon|Image|SVG),
     Count (1..N), CountSource (fixed|property), CountProperty.
@@ -99,7 +101,7 @@ const GUIDE = `# QPlug Designer MCP – authoring guide
     Position [x,y], Size [w,h], Color, TextColor, FontSize, Font, FontStyle, IsBold, HTextAlign (Left|Center|Right), VTextAlign (Top|Center|Bottom),
     CornerRadius, Margin, Padding, StrokeWidth, StrokeColor, Fill, OffColor, IconColor, BackgroundColor, Legend, ButtonStyle, ButtonVisualStyle,
     CustomButtonUp, CustomButtonDown, TextBoxStyle (Normal|Meter|NoBackground), ShowTextbox, IsReadOnly, MeterStyle, IndicatorType,
-    WordWrap, ClassName, UnlinkOffColor, Spacing, Direction (v|h for arrays).
+    WordWrap, ClassName, UnlinkOffColor, Spacing, Direction (v|h stacked arrays, none = No Stacking: per-element layouts in PageElements[page]["i"]).
   Colors are hex strings like "#rrggbb".
 - graphics: type Label | Text | Header | GroupBox | Rectangle | Image | Svg.
   fields: Text, Position, Size, Color, TextColor, FontSize (Text graphic: TextSize), Font (Text: TextFontStyle), FontStyle, IsBold,
@@ -117,7 +119,10 @@ const GUIDE = `# QPlug Designer MCP – authoring guide
 ## Conventions & pitfalls
 - Control names: letters, digits, underscore – they become Controls.<Name> in Lua.
 - Keep elements inside the panel (info.Width x info.Height).
-- Arrays: Count > 1 renders N copies stacked (Direction v/h, Spacing).
+- Arrays: Count > 1 renders N copies stacked (Direction v/h, Spacing). Direction "none" = No Stacking:
+  each element has its own layout in layout[name].PageElements[page]["1".."N"] (exported as explicit
+  layout["NAME i"] entries with their own Position/Size/Style, no loop); CountSource is fixed then.
+  Q-SYS control pins for array controls are one per element: "NAME 1" … "NAME N".
 - Enum property: Choices must be an array of strings; Value must be one of them.
 - Icons: Icon = Q-SYS icon name (IconType Icon) or base64 image (IconType Image/SVG).
 - Always run qplug_validate before qplug_export.

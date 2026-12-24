@@ -17,7 +17,7 @@ function dropElement(ev, pos) {
   if (!type) return true;
   // centre the new element under the cursor
   var size;
-  if (kind === 'control') size = (type === 'Button') ? [70, 24] : [100, 24];
+  if (kind === 'control') size = controlDefaultSize(type);
   else size = ((typeof GRAPHIC_DEFAULTS !== 'undefined' && GRAPHIC_DEFAULTS[type]) || { Size: [120, 40] }).Size;
   var p = [Math.max(0, Math.round(pos[0] - size[0] / 2)), Math.max(0, Math.round(pos[1] - size[1] / 2))];
   if (kind === 'control') addControl(type, 1, p);

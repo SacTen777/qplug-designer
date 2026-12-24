@@ -3,7 +3,6 @@
 function P() { return TOP.Project; }
 let selfEditUntil = 0;
 let currentKey = null;
-let elemEdit = null;   // array element index being edited separately (null = base layout)
 
 function selfEdit() {
   selfEditUntil = Date.now() + 300;
@@ -12,11 +11,16 @@ function selfEdit() {
 function T() {
   const key = TOP.selectedKeys[TOP.selectedKeys.length - 1];
   const t = key ? TOP.elementByKey(key) : null;
-  // editing a single array element: hand out its own layout object instead of the base
-  if (t && t.kind === 'ctrl' && elemEdit != null) {
+  // No Stacking: a single array element selected in the UI Editor edits its own layout
+  // (the element's PageElements override) instead of the control's base layout
+  if (t && t.kind === 'ctrl') {
     const base = P().layout[t.name];
-    const pe = base && base.PageElements && base.PageElements[P().activePage];
-    if (pe && pe[elemEdit]) return Object.assign({}, t, { item: pe[elemEdit] });
+    const n = Math.max(1, Math.floor(TOP.controlCount(t.name)) || 1);
+    const idx = TOP.selectedIndex;
+    if (base && n > 1 && base.Direction === 'none' && idx) {
+      const ov = TOP.arrayElementOverride(t.name, idx, false);
+      if (ov) return Object.assign({}, t, { item: ov });
+    }
   }
   return t;
 }
@@ -31,6 +35,22 @@ function showField(id, vis) {
 }
 
 const COLOR_FIELDS = ['Color', 'TextColor', 'Fill', 'StrokeColor', 'OffColor', 'BackgroundColor', 'IconColor'];
+
+// "Display style" is the only selector in the Properties pane; the Q-SYS GetControls
+// ControlType (Button / Knob / Indicator / Text) is derived from it automatically —
+// exactly how Q-SYS pairs a layout style with its control type:
+//   Button → Button · Knob/Fader → Knob (value) · Meter/Led/Indicator/Status → Indicator ·
+//   Text/TextBox/Text Field/ComboBox/ListBox → Text
+// Styles without a clear counterpart (None, Media) keep the current control type.
+const STYLE_CONTROL_TYPE = {
+  button: 'Button', knob: 'Knob', fader: 'Knob',
+  meter: 'Indicator', led: 'Indicator', indicator: 'Indicator', status: 'Indicator',
+  text: 'Text', textbox: 'Text', combobox: 'Text', listbox: 'Text'
+};
+function controlTypeForStyle(style) {
+  const s = String(style || '').trim().toLowerCase().split(/\s+/)[0];
+  return STYLE_CONTROL_TYPE[s] || null;
+}
 
 // font style dropdown – the valid FontStyle values depend on the selected font
 // (Q-SYS: "Font and FontStyle Combinations"); an unknown/old value is kept as an option
@@ -295,7 +315,6 @@ function fill() {
   document.getElementById('cpBody').style.display = t ? '' : 'none';
   if (!t) { currentKey = null; return; }
   const newKey = t.kind === 'gfx' ? 'gfx:' + t.index : 'ctrl:' + t.name;
-  if (newKey !== currentKey) elemEdit = null;   // other element selected -> back to the base layout
   currentKey = newKey;
 
   const isCtrl = t.kind === 'ctrl';
@@ -306,7 +325,6 @@ function fill() {
 
   document.getElementById('cp-BaseTitle').textContent = isCtrl ? 'Control' : 'Graphic';
   showField('cp-Name', isCtrl);
-  showField('cp-Type', isCtrl);
   showField('cp-GfxType', !isCtrl);
   showField('cp-PrettyName', isCtrl);
   showField('cp-Legend', isCtrl && style === 'Button');
@@ -314,7 +332,6 @@ function fill() {
 
   if (isCtrl) {
     document.getElementById('cp-Name').value = t.name;
-    document.getElementById('cp-Type').value = ctrl.ControlType;
     document.getElementById('cp-PrettyName').value = item.PrettyName || '';
   } else {
     document.getElementById('cp-GfxType').value = item.Type;
@@ -345,6 +362,7 @@ function fill() {
   // ---- Style (layout) section ----
   const showStyle = isCtrl ? true : ['Label', 'GroupBox', 'Text', 'Rectangle', 'Header'].includes(gfxType);
   document.getElementById('cp-StyleSec').style.display = showStyle ? '' : 'none';
+  showField('cp-Style', isCtrl);   // Display style sits in the Element section, right under Name
   if (!showStyle) return;
 
   const isTextGfx = !isCtrl && gfxType === 'Text';
@@ -353,7 +371,6 @@ function fill() {
   const isGroupBox = !isCtrl && gfxType === 'GroupBox';
   const isHeader = !isCtrl && gfxType === 'Header';
 
-  showField('cp-Style', isCtrl);
   showField('cp-Color', isCtrl || isRect || isTextGfx || isLabel || isGroupBox || isHeader);
   showField('cp-TextColor', isCtrl);
   showField('cp-Fill', isLabel || isGroupBox || isRect);
@@ -465,51 +482,16 @@ function fillControl(ctrl, item, style) {
 // ---------- array fields ----------
 function fillArray(ctrl) {
   const l = P().layout[ctrl.Name] || {};
-  document.getElementById('cs-Dir').value = l.Direction === 'h' ? 'h' : 'v';
-  document.getElementById('cs-Src').value = ctrl.CountSource === 'property' ? 'property' : 'fixed';
+  const dir = l.Direction === 'none' ? 'none' : (l.Direction === 'h' ? 'h' : 'v');
+  const srcSel = document.getElementById('cs-Src');
+  document.getElementById('cs-Dir').value = dir;
+  srcSel.value = (dir !== 'none' && ctrl.CountSource === 'property') ? 'property' : 'fixed';
+  srcSel.disabled = (dir === 'none');
+  srcSel.title = (dir === 'none') ? 'No Stacking always uses a fixed count' : '';
   document.getElementById('cs-Count').value = ctrl.Count || 1;
   document.getElementById('cs-Gap').value = (l.Spacing != null ? l.Spacing : 3);
-  // per-element editor: only for real arrays (Count > 1)
-  const elemSel = document.getElementById('cs-Elem');
-  const n = Math.max(1, Math.floor(ctrl.Count) || 1);
-  const hint = document.getElementById('cs-ElemHint');
-  if (n > 1) {
-    const ov = (l.PageElements && l.PageElements[P().activePage]) || {};
-    let opts = '<option value="">All elements (base)</option>';
-    for (let i = 1; i <= n; i++) opts += '<option value="' + i + '">Element ' + i + (ov[String(i)] ? '  •' : '') + '</option>';
-    elemSel.innerHTML = opts;
-    elemSel.value = elemEdit != null ? String(elemEdit) : '';
-    elemSel.disabled = false;
-    if (elemEdit != null) {
-      hint.style.display = '';
-      hint.innerHTML = 'Editing <b>element ' + elemEdit + '</b> of ' + n + ' — its own layout (overrides the base). ' +
-        'Position, size, style, colors, legend … apply to this element only.' +
-        '<button class="elem-reset" title="Remove this element\'s own layout (back to the base)">Reset</button>';
-      const rb = hint.querySelector('.elem-reset');
-      if (rb) rb.addEventListener('click', () => {
-        const t = T();
-        if (!t || t.kind !== 'ctrl') return;
-        const base = P().layout[t.name];
-        const pg = P().activePage;
-        if (base.PageElements && base.PageElements[pg]) {
-          delete base.PageElements[pg][String(elemEdit)];
-          if (!Object.keys(base.PageElements[pg]).length) delete base.PageElements[pg];
-          if (!Object.keys(base.PageElements).length) delete base.PageElements;
-        }
-        elemEdit = null;
-        TOP.markDirty();
-        TOP.saveWorkSteps();
-        TOP.broadcast('projectChanged');
-        fill();
-      });
-    } else {
-      hint.style.display = 'none';
-    }
-  } else {
-    elemSel.innerHTML = '<option value="">—</option>';
-    elemSel.disabled = true;
-    hint.style.display = 'none';
-  }
+  document.getElementById('cs-GapRow').style.display = (dir === 'none') ? 'none' : '';
+
   const intProps = P().properties.filter(p => p.Type === 'integer');
   document.getElementById('cs-Prop').innerHTML = intProps.map(p =>
     '<option' + (p.Name === ctrl.CountProperty ? ' selected' : '') + '>' + p.Name + '</option>').join('');
@@ -517,8 +499,8 @@ function fillArray(ctrl) {
   document.getElementById('cs-Min').value = prop ? prop.Min : 1;
   document.getElementById('cs-Max').value = prop ? prop.Max : 16;
   document.getElementById('cs-Start').value = prop ? prop.Value : (ctrl.Count || 1);
-  document.getElementById('cs-fixed').style.display = document.getElementById('cs-Src').value === 'fixed' ? '' : 'none';
-  document.getElementById('cs-prop').style.display = document.getElementById('cs-Src').value === 'property' ? '' : 'none';
+  document.getElementById('cs-fixed').style.display = srcSel.value === 'fixed' ? '' : 'none';
+  document.getElementById('cs-prop').style.display = srcSel.value === 'property' ? '' : 'none';
 }
 
 // ---------- events ----------
@@ -529,13 +511,6 @@ function bind() {
       selfEdit();
       TOP.renameControl(t.name, document.getElementById('cp-Name').value);
     }
-  });
-  document.getElementById('cp-Type').addEventListener('change', () => {
-    const t = T();
-    if (!t || t.kind !== 'ctrl') return;
-    selfEdit();
-    TOP.setControlField(t.name, 'ControlType', document.getElementById('cp-Type').value);
-    fill();   // the type-specific selects depend on the control type
   });
   document.getElementById('cp-PrettyName').addEventListener('input', () => {
     const t = T();
@@ -588,42 +563,18 @@ function bind() {
     });
   });
 
-  // per-element editor: switch between the base layout and one element's own layout
-  document.getElementById('cs-Elem').addEventListener('change', () => {
-    const t = T();
-    if (!t || t.kind !== 'ctrl') return;
-    const v = document.getElementById('cs-Elem').value;
-    selfEdit();
-    if (!v) {
-      elemEdit = null;
-    } else {
-      const base = P().layout[t.name];
-      const page = P().activePage;
-      base.PageElements = base.PageElements || {};
-      base.PageElements[page] = base.PageElements[page] || {};
-      if (!base.PageElements[page][v]) {
-        // start from the base layout (without the array/page helper fields)
-        const copy = Object.assign({}, base, { Page: page });
-        ['PageElements', 'PageHidden', 'PageLayouts', 'ExtraPages', 'Direction', 'Spacing', 'Hidden', 'HideFrom'].forEach(k => delete copy[k]);
-        base.PageElements[page][v] = copy;
-      }
-      elemEdit = v;
-    }
-    TOP.markDirty();
-    TOP.saveWorkSteps();
-    TOP.broadcast('projectChanged');
-    fill();
-  });
-
-  // array fields
+  // array fields: stacking direction ('v' | 'h' | 'none' = No Stacking)
   document.getElementById('cs-Dir').addEventListener('change', () => {
     const t = T();
     if (!t || t.kind !== 'ctrl') return;
     selfEdit();
-    t.item.Direction = document.getElementById('cs-Dir').value;
+    const v = document.getElementById('cs-Dir').value;
+    if (v === 'none') TOP.toNoStacking(t.name);
+    else TOP.toStacking(t.name, v);
     TOP.markDirty();
     TOP.saveWorkSteps();
     TOP.broadcast('projectChanged');
+    fill();
   });
   document.getElementById('cs-Src').addEventListener('change', () => {
     const t = T();
@@ -658,7 +609,7 @@ function bind() {
     selfEdit();
     TOP.setControlField(t.name, 'Count', Math.max(1, Math.min(999, parseInt(document.getElementById('cs-Count').value) || 1)));
     document.getElementById('cs-Count').value = t.ctrl.Count;
-    TOP.broadcast('projectChanged');
+    fillArray(t.ctrl);
   });
   // gap between the array elements (layout Spacing, default 3 px)
   document.getElementById('cs-Gap').addEventListener('change', () => {
@@ -804,12 +755,31 @@ function bind() {
   });
 
   // ---- Style (layout) fields ----
+  // Display style: also sets the GetControls control type (Q-SYS pairs style → control type)
   document.getElementById('cp-Style').addEventListener('change', () => {
     const t = T();
     if (!t || t.kind !== 'ctrl') return;
     selfEdit();
-    TOP.setLayoutField(t.name, 'Style', document.getElementById('cp-Style').value);
-    fill();
+    const st = document.getElementById('cp-Style').value;
+    t.item.Style = st;
+    const ct = controlTypeForStyle(st);
+    if (ct && t.ctrl && t.ctrl.ControlType !== ct) {
+      t.ctrl.ControlType = ct;
+      // make a freshly derived control type usable right away (like addControl does)
+      if (ct === 'Knob') {
+        if (!t.ctrl.ControlUnit) t.ctrl.ControlUnit = 'Float';
+        if (t.ctrl.Min == null) t.ctrl.Min = 0;
+        if (t.ctrl.Max == null) t.ctrl.Max = 100;
+      } else if (ct === 'Indicator' && !t.ctrl.IndicatorType) {
+        t.ctrl.IndicatorType = 'Led';
+      } else if (ct === 'Button' && !t.ctrl.ButtonType) {
+        t.ctrl.ButtonType = 'Trigger';
+      }
+    }
+    if (TOP.markDirty) TOP.markDirty();
+    TOP.saveWorkSteps();
+    TOP.broadcast('projectChanged');
+    fill();   // the type-specific selects depend on the control type
   });
 
   COLOR_FIELDS.forEach(key2 => {

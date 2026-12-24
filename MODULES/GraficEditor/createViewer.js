@@ -9,6 +9,22 @@ function controlCount(name) { return TOP.controlCount(name); }
 function arrayRowH(l) { return TOP.arrayRowH(l); }
 function arrayColW(l) { return TOP.arrayColW(l); }
 
+// effective layout of one array element (1-based idx):
+//  - No Stacking ('none'): the element's own PageElements override (base + override) or base
+//  - stacking (v/h): auto-position formula; a legacy element override replaces it
+function arrayElementLayout(l, page, idx, n) {
+  const ov = (l.PageElements && l.PageElements[page] && l.PageElements[page][String(idx)]) || null;
+  const el = Object.assign({}, l, ov || {});
+  if (l.Direction === 'none') return el;
+  if (ov && ov.Position) return el;
+  const horiz = l.Direction === 'h';
+  el.Position = [
+    l.Position[0] + (horiz ? (idx - 1) * arrayColW(l) : 0),
+    l.Position[1] + (horiz ? 0 : (idx - 1) * arrayRowH(l))
+  ];
+  return el;
+}
+
 function contentHeight() {
   // Panel height is the configured minimum; the canvas grows if elements of the
   // ACTIVE page extend below it
@@ -20,8 +36,10 @@ function contentHeight() {
     if (!TOP.layoutOnPage(l, page)) return;
     if (l.Invisible) return;                      // hidden in the Layers list
     const n = controlCount(name);
-    const spanV = l.Direction === 'h' ? l.Size[1] : (n - 1) * arrayRowH(l) + l.Size[1];
-    max = Math.max(max, l.Position[1] + spanV);
+    for (let i = 1; i <= n; i++) {
+      const el = (n > 1) ? arrayElementLayout(l, page, i, n) : l;
+      max = Math.max(max, el.Position[1] + el.Size[1]);
+    }
   });
   return max;
 }
@@ -34,8 +52,10 @@ function contentWidth() {
     if (!TOP.layoutOnPage(l, page)) return;
     if (l.Invisible) return;                      // hidden in the Layers list
     const n = controlCount(name);
-    const spanH = l.Direction === 'h' ? (n - 1) * arrayColW(l) + l.Size[0] : l.Size[0];
-    max = Math.max(max, l.Position[0] + spanH);
+    for (let i = 1; i <= n; i++) {
+      const el = (n > 1) ? arrayElementLayout(l, page, i, n) : l;
+      max = Math.max(max, el.Position[0] + el.Size[0]);
+    }
   });
   return max;
 }
@@ -85,24 +105,21 @@ function render() {
     if (!TOP.layoutOnPage(l, page)) return;
     if (l.Invisible) return;                      // hidden in the Layers list
     const n = controlCount(name);
-    const horiz = l.Direction === 'h';
     for (let i = 0; i < n; i++) {
+      const lEl = (n > 1) ? arrayElementLayout(l, page, i + 1, n) : l;
       let d = null;
       // Q-SYS styles may carry a second word (e.g. "Fader None") -> use the first word
-      const st = String(l.Style || 'Text').trim().split(/\s+/)[0];
-      if (st === 'Button') d = renderButton(l, name, i + 1, n);
-      else if (st === 'Indicator' || st === 'Led') d = renderIndicator(l, name, i + 1, n);
-      else if (st === 'Knob') d = renderKnob(l, name, i + 1, n);
-      else if (st === 'Fader') d = renderFader(l, name, i + 1, n);
-      else if (st === 'Meter') d = renderMeter(l, name, i + 1, n);
-      else if (st === 'ListBox' || st === 'ComboBox') d = renderListBox(l, name, i + 1, n);
-      else if (st === 'Media') d = renderMedia(l, name, i + 1, n);
-      else if (st === 'None') d = renderNone(l, name, i + 1, n);
-      else d = renderTextControl(l, name, i + 1, n);
-      placeElement(d,
-        l.Position[0] + (horiz ? i * arrayColW(l) : 0),
-        l.Position[1] + (horiz ? 0 : i * arrayRowH(l)),
-        l.Size[0], l.Size[1]);
+      const st = String(lEl.Style || 'Text').trim().split(/\s+/)[0];
+      if (st === 'Button') d = renderButton(lEl, name, i + 1, n);
+      else if (st === 'Indicator' || st === 'Led') d = renderIndicator(lEl, name, i + 1, n);
+      else if (st === 'Knob') d = renderKnob(lEl, name, i + 1, n);
+      else if (st === 'Fader') d = renderFader(lEl, name, i + 1, n);
+      else if (st === 'Meter') d = renderMeter(lEl, name, i + 1, n);
+      else if (st === 'ListBox' || st === 'ComboBox') d = renderListBox(lEl, name, i + 1, n);
+      else if (st === 'Media') d = renderMedia(lEl, name, i + 1, n);
+      else if (st === 'None') d = renderNone(lEl, name, i + 1, n);
+      else d = renderTextControl(lEl, name, i + 1, n);
+      placeElement(d, lEl.Position[0], lEl.Position[1], lEl.Size[0], lEl.Size[1]);
       d.style.zIndex = 1 + pageRank('ctrl', name);
       els.appendChild(d);
     }
@@ -154,6 +171,22 @@ function itemOf(el) {
   return it ? it.item : null;
 }
 
+// Layout object that receives canvas edits for this element: in No Stacking mode a single
+// array element writes to its own PageElements override, everything else to the base layout
+function editTargetOf(el) {
+  const key = String((el && el.dataset.key) || '');
+  if (key.indexOf('ctrl:') !== 0) return itemOf(el);
+  const name = key.slice(5);
+  const base = P().layout[name];
+  if (!base) return null;
+  const idx = parseInt(el.dataset.index, 10) || 0;
+  if (idx > 0 && base.Direction === 'none' && controlCount(name) > 1) {
+    const ov = TOP.arrayElementOverride(name, idx, false);
+    if (ov) return ov;
+  }
+  return base;
+}
+
 // ---------- selection ----------
 // The EDITOR owns the selection ("selected01" classes, like the reference);
 // changes are pushed to the store via syncSelectionToStore() (createHandler.js).
@@ -163,7 +196,12 @@ function restoreSelection() {
   const keys = (TOP.selectedKeys || []).slice();
   document.querySelectorAll('.selected01').forEach(el => el.classList.remove('selected01'));
   keys.forEach(k => {
-    const el = findElementByKey(k);
+    // No Stacking: keep the selection on the picked array element, not on element 1
+    let el = null;
+    if (k.indexOf('ctrl:') === 0 && TOP.selectedIndex) {
+      el = document.querySelector('.pv-item[data-key="' + (CSS.escape ? CSS.escape(k) : k) + '"][data-index="' + TOP.selectedIndex + '"]');
+    }
+    if (!el) el = findElementByKey(k);
     if (el) el.classList.add('selected01');
   });
   const first = document.querySelector('.selected01');
@@ -235,7 +273,7 @@ function viewerDropPos(ev) {
 // Write the visual transform back into the project data (zoom-safe, array-safe).
 // silent=true skips the snapshot/broadcast (used once per element in group moves).
 function commitTransform(el, silent) {
-  const it = itemOf(el);
+  const it = editTargetOf(el);
   if (!it) return;
   const t = parseTranslate(el.style.transform);
   if (t) {
@@ -249,6 +287,75 @@ function commitTransform(el, silent) {
   // persist via the store (snapshot + broadcast to all panes)
   TOP.saveWorkSteps();
   TOP.broadcast('projectChanged');
+}
+
+// ---------- live resize preview ----------
+// While a resize handle is dragged, Moveable only changes the box size; the inner drawing
+// (knob SVG, fader parts, group box notch, text) was rendered for the old size. Rebuild
+// just this element's content for the current size so it scales live with the mouse.
+// Purely visual – the project data (Size) is written on resizeEnd only.
+function liveResizeElement(el, w, h) {
+  try {
+    const want = [Math.max(5, Math.round(w)), Math.max(5, Math.round(h))];
+    const key = String(el.dataset.key || '');
+    const kind = el.dataset.kind;
+    let fresh = null;
+    if (kind === 'gfx') {
+      const i = +key.slice(4);
+      const g = P().graphics[i];
+      if (!g) return;
+      const g2 = Object.assign({}, g, { Size: want });
+      if (g2.Type === 'GroupBox') fresh = renderGroupBox(g2, i);
+      else if (g2.Type === 'Label') fresh = renderLabel(g2, i);
+      else if (g2.Type === 'Text') fresh = renderTextfeld(g2, i);
+      else if (g2.Type === 'Header') fresh = renderHeader(g2, i);
+      else if (g2.Type === 'Rectangle') fresh = renderRechteck(g2, i);
+      else if (g2.Type === 'Image' || g2.Type === 'Svg') fresh = renderBild(g2, i);
+    } else if (kind === 'ctrl') {
+      const name = key.slice(5);
+      const baseL = P().layout[name];
+      if (!baseL) return;
+      const n = controlCount(name);
+      const idx = parseInt(el.dataset.index, 10) || 1;
+      // effective layout of this element (No Stacking: its own override)
+      const eff = (n > 1) ? arrayElementLayout(baseL, P().activePage, idx, n) : baseL;
+      const l2 = Object.assign({}, eff, { Size: want });
+      const st = String(l2.Style || 'Text').trim().split(/\s+/)[0];
+      if (st === 'Button') fresh = renderButton(l2, name, idx, n);
+      else if (st === 'Indicator' || st === 'Led') fresh = renderIndicator(l2, name, idx, n);
+      else if (st === 'Knob') fresh = renderKnob(l2, name, idx, n);
+      else if (st === 'Fader') fresh = renderFader(l2, name, idx, n);
+      else if (st === 'Meter') fresh = renderMeter(l2, name, idx, n);
+      else if (st === 'ListBox' || st === 'ComboBox') fresh = renderListBox(l2, name, idx, n);
+      else if (st === 'Media') fresh = renderMedia(l2, name, idx, n);
+      else if (st === 'None') fresh = renderNone(l2, name, idx, n);
+      else fresh = renderTextControl(l2, name, idx, n);
+    }
+    if (!fresh) return;
+    const wasSel = el.classList.contains('selected01');
+    // take over look + content of the fresh render; keep box geometry, transform & stacking
+    const keep = { width: el.style.width, height: el.style.height, transform: el.style.transform, zIndex: el.style.zIndex };
+    el.style.cssText = fresh.style.cssText;
+    el.style.width = keep.width;
+    el.style.height = keep.height;
+    el.style.transform = keep.transform;
+    el.style.zIndex = keep.zIndex;
+    el.className = fresh.className + (wasSel ? ' selected01' : '');
+    el.title = fresh.title;
+    while (el.firstChild) el.removeChild(el.firstChild);
+    while (fresh.firstChild) el.appendChild(fresh.firstChild);
+  } catch (err) { /* preview only – must never break a resize */ }
+}
+let liveResizeRaf = 0, liveResizeTarget = null;
+function scheduleLiveResize(el, w, h) {
+  liveResizeTarget = { el: el, w: w, h: h };
+  if (liveResizeRaf) return;
+  liveResizeRaf = requestAnimationFrame(function () {
+    liveResizeRaf = 0;
+    const t = liveResizeTarget;
+    liveResizeTarget = null;
+    if (t && t.el) liveResizeElement(t.el, t.w, t.h);
+  });
 }
 
 // ---------- fit / zoom ----------

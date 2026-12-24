@@ -406,9 +406,11 @@ function markDirty() {
 
 // ---------- selection (shared between the panes) ----------
 var processSelection = [];      // node ids selected in the Process Editor
+var selectedIndex = null;       // array element (1-based) picked in the UI Editor, null = whole control
 
-function setSelected(keys) {
+function setSelected(keys, index) {
   selectedKeys = Array.isArray(keys) ? keys.filter(Boolean) : [];
+  selectedIndex = (index && +index > 0) ? +index : null;
   if (selectedKeys.length) processSelection = [];
   // pass the keys so module windows can apply them (the editor rebuilds its
   // "selected01" classes from this)
@@ -486,6 +488,13 @@ const CONTROL_STYLE_DEFAULTS = {
   Label:     { Color: '#b4b4b4', IsReadOnly: true, TextBoxStyle: 'Normal' }
 };
 
+// default size of a newly added control (Knob = Q-SYS-like 36 × 36)
+const CONTROL_DEFAULT_SIZES = { Button: [70, 24], Knob: [36, 36] };
+function controlDefaultSize(type) {
+  const s = CONTROL_DEFAULT_SIZES[type] || [100, 24];
+  return [s[0], s[1]];
+}
+
 const GRAPHIC_STYLE_DEFAULTS = {
   Label: {
     Color: '#000000', Font: 'Roboto', FontSize: 12, FontStyle: 'Regular',
@@ -519,7 +528,7 @@ function addControl(type, count, pos) {
     Style: CONTROL_STYLES[type] || 'Text',
     Page: Project.activePage,
     Position: pos || [10 + cascadeOffset(), 10 + cascadeOffset()],
-    Size: type === 'Button' ? [70, 24] : [100, 24]
+    Size: controlDefaultSize(type)
   }, CONTROL_STYLE_BASE, CONTROL_STYLE_DEFAULTS[type] || {});
   if (type === 'Button') layout.ButtonStyle = c.ButtonType;
   Project.layout[c.Name] = layout;
@@ -572,6 +581,8 @@ function setControlField(name, key, value) {
   if (!c) return;
   if (value === null || value === undefined || value === '') delete c[key];
   else c[key] = value;
+  // No Stacking arrays: keep the per-element layouts in sync with a changed Count
+  if (key === 'Count' && Project.layout[name] && Project.layout[name].Direction === 'none') syncNoStackingOverrides(name);
   saveWorkSteps();
   broadcast('projectChanged');
 }
@@ -592,6 +603,97 @@ function arrayRowH(l) {
 }
 function arrayColW(l) {
   return (l.Size ? l.Size[0] : 100) + (l.Spacing != null ? l.Spacing : 3);
+}
+
+// ---------- array element layouts ("No Stacking" mode) ----------
+// Direction: 'v' (default) | 'h' = Q-SYS stacks the array elements automatically;
+// 'none' = No Stacking: every element gets its own layout override in
+// layout.PageElements[page]["i"] (Q-SYS: layout["NAME i"]) that can be edited on its own.
+function arrayElementOverride(name, idx, create) {
+  const base = Project.layout[name];
+  if (!base || !idx) return null;
+  const page = Project.activePage;
+  const pe = base.PageElements && base.PageElements[page];
+  if (pe && pe[String(idx)]) return pe[String(idx)];
+  if (!create) return null;
+  const copy = Object.assign({}, base, { Page: page });
+  ['PageElements', 'PageHidden', 'PageLayouts', 'ExtraPages', 'Direction', 'Spacing', 'Hidden', 'HideFrom'].forEach(k => delete copy[k]);
+  base.PageElements = base.PageElements || {};
+  base.PageElements[page] = base.PageElements[page] || {};
+  base.PageElements[page][String(idx)] = copy;
+  return copy;
+}
+
+// make sure every element of a No-Stacking array has its own override (new elements start
+// below the last one so they are visible right away); removes overrides of dropped elements
+function syncNoStackingOverrides(name) {
+  const base = Project.layout[name];
+  const c = Project.controls.find(x => x.Name === name);
+  if (!base || !c || base.Direction !== 'none') return;
+  const n = controlCount(name);
+  const page = Project.activePage;
+  const pe = (base.PageElements && base.PageElements[page]) || {};
+  for (let i = 1; i <= n; i++) {
+    if (pe[String(i)]) continue;
+    const ov = arrayElementOverride(name, i, true);
+    let prev = null;
+    for (let k = i - 1; k >= 1; k--) { if (pe[String(k)]) { prev = pe[String(k)]; break; } }
+    if (prev) {
+      const pos = prev.Position || base.Position || [0, 0];
+      const sz = (prev.Size || base.Size || [100, 24]);
+      ov.Position = [pos[0], pos[1] + sz[1] + 3];
+    }
+  }
+  if (base.PageElements && base.PageElements[page]) {
+    Object.keys(base.PageElements[page]).forEach(k => {
+      if ((+k) > n) delete base.PageElements[page][k];
+    });
+    if (!Object.keys(base.PageElements[page]).length) delete base.PageElements[page];
+    if (!Object.keys(base.PageElements).length) delete base.PageElements;
+  }
+}
+
+// switch an array control to "No Stacking": fixed count (property-driven counts need stacking),
+// every element gets its own layout starting at the position it had in the stacked view
+function toNoStacking(name) {
+  const base = Project.layout[name];
+  const c = Project.controls.find(x => x.Name === name);
+  if (!base || !c) return;
+  const prevDir = base.Direction === 'h' ? 'h' : 'v';
+  if (c.CountSource === 'property' && c.CountProperty) c.Count = controlCount(name);
+  c.CountSource = 'fixed';
+  delete c.CountProperty;
+  c.Count = Math.max(1, Math.floor(c.Count) || 1);
+  const page = Project.activePage;
+  base.PageElements = base.PageElements || {};
+  const pe = base.PageElements[page] = base.PageElements[page] || {};
+  const stepX = arrayColW(base), stepY = arrayRowH(base);
+  for (let i = 1; i <= c.Count; i++) {
+    if (pe[String(i)]) continue;
+    const copy = Object.assign({}, base, { Page: page });
+    ['PageElements', 'PageHidden', 'PageLayouts', 'ExtraPages', 'Direction', 'Spacing', 'Hidden', 'HideFrom'].forEach(k => delete copy[k]);
+    copy.Position = [
+      base.Position[0] + (prevDir === 'h' ? (i - 1) * stepX : 0),
+      base.Position[1] + (prevDir === 'v' ? (i - 1) * stepY : 0)
+    ];
+    pe[String(i)] = copy;
+  }
+  base.Direction = 'none';
+  delete base.Spacing;
+}
+
+// back to stacking ('v' | 'h'): per-element layouts are dropped; the stacked layout starts
+// at the position/size of element 1 if it had its own layout
+function toStacking(name, dir) {
+  const base = Project.layout[name];
+  if (!base) return;
+  const pe = base.PageElements && base.PageElements[Project.activePage];
+  if (pe && pe['1']) {
+    if (pe['1'].Position) base.Position = pe['1'].Position.slice();
+    if (pe['1'].Size) base.Size = pe['1'].Size.slice();
+  }
+  delete base.PageElements;
+  base.Direction = dir === 'h' ? 'h' : 'v';
 }
 
 // ---------- graphics ----------
