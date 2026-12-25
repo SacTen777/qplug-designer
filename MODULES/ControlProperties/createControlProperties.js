@@ -84,6 +84,19 @@ function setSelectValue(id, value) {
   sel.value = value || '';
 }
 
+// Q-SYS style strings may carry a second word (e.g. "Fader None" from real plugins):
+// the first word is the display style, the second the fader style when FaderStyle is unset
+function styleWordsOf(l) {
+  return String((l && l.Style) || '').trim().split(/\s+/).filter(Boolean);
+}
+function baseStyleOf(l) {
+  return styleWordsOf(l)[0] || '';
+}
+function faderStyleOf(l) {
+  if (l && l.FaderStyle) return l.FaderStyle;
+  return styleWordsOf(l)[1] || '';
+}
+
 // ---------- process node (selected in the Process Editor) ----------
 let pnNodeId = null;
 let pnRows = [];
@@ -369,7 +382,7 @@ function fill() {
   const isCtrl = t.kind === 'ctrl';
   const item = t.item;
   const ctrl = t.ctrl;
-  const style = isCtrl ? (item.Style || 'Text') : item.Type;
+  const style = isCtrl ? (baseStyleOf(item) || 'Text') : item.Type;
   const gfxType = isCtrl ? null : item.Type;
 
   document.getElementById('cp-BaseTitle').textContent = isCtrl ? 'Control' : 'Graphic';
@@ -452,7 +465,7 @@ function fill() {
   showField('cp-ClassName', true);
 
   COLOR_FIELDS.forEach(f => setColor('cp-' + f, item[f]));
-  setSelectValue('cp-Style', isCtrl ? (item.Style || 'Text') : '');
+  setSelectValue('cp-Style', isCtrl ? (baseStyleOf(item) || 'Text') : '');
   document.getElementById('cp-FontSize').value = isTextGfx ? (item.TextSize != null ? item.TextSize : '') : (item.FontSize != null ? item.FontSize : '');
   document.getElementById('cp-Font').value = isTextGfx ? (item.TextFontStyle || '') : (item.Font || '');
   fillFontStyles(isTextGfx ? item.TextFontStyle : item.Font, item.FontStyle || '');
@@ -470,7 +483,7 @@ function fill() {
   document.getElementById('cp-UnlinkOffColor').checked = !!item.UnlinkOffColor;
   document.getElementById('cp-TextBoxStyle').value = item.TextBoxStyle || '';
   document.getElementById('cp-ShowTextbox').checked = !!item.ShowTextbox;
-  document.getElementById('cp-FaderStyle').value = item.FaderStyle || '';
+  document.getElementById('cp-FaderStyle').value = isCtrl ? faderStyleOf(item) : '';
   document.getElementById('cp-IsReadOnly').checked = !!item.IsReadOnly;
   document.getElementById('cp-MeterStyle').value = item.MeterStyle || '';
   document.getElementById('cp-MeterSegments').value = (item.MeterSegments != null && item.MeterSegments !== '') ? item.MeterSegments : '';
@@ -810,6 +823,8 @@ function bind() {
     if (!t || t.kind !== 'ctrl') return;
     selfEdit();
     const st = document.getElementById('cp-Style').value;
+    // re-picking the current display style keeps a Q-SYS style string like "Fader None" intact
+    if (st === baseStyleOf(t.item)) { fill(); return; }
     t.item.Style = st;
     const ct = controlTypeForStyle(st);
     if (ct && t.ctrl && t.ctrl.ControlType !== ct) {
@@ -945,6 +960,9 @@ function bind() {
     const t = T();
     if (!t) return;
     selfEdit();
+    // a combined Q-SYS style ("Fader None") becomes Style "Fader" + explicit FaderStyle
+    const w = styleWordsOf(t.item);
+    if (w.length > 1) t.item.Style = w[0];
     const v = document.getElementById('cp-FaderStyle').value;
     if (v) t.item.FaderStyle = v; else delete t.item.FaderStyle;
     commitItem();

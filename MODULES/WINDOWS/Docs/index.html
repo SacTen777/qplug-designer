@@ -217,9 +217,12 @@
         <ul>
           <li><b>Fader</b> and <b>Meter</b> pick their orientation from the proportions: wider than tall &rarr; horizontal,
             otherwise vertical.</li>
-          <li><b>Fader</b> — the <b>Fader style</b> (Classic pill thumb, Round, Square, Tick, None = plain bar) is drawn like
-            in Q-SYS; the thumb uses the layout <b>Color</b>, the track stays grey. <b>Show textbox</b> adds the small value
-            box (left of a horizontal fader, below a vertical one).</li>
+          <li><b>Fader</b> — the <b>Fader style</b> (Classic pill thumb, Round, Square, Tick, None) is drawn like in Q-SYS;
+            the thumb uses the layout <b>Color</b>, the track stays grey. <b>Show textbox</b> adds the small value box
+            (left of a horizontal fader, below a vertical one). <b>None</b> is the Q-SYS bar: a dark bar whose filled
+            portion (up to the value, in the layout <b>Color</b>) shows the setting, with the value text centred inside
+            the bar. A Q-SYS style string with a second word (e.g. <code>Style = "Fader None"</code> from an imported
+            plugin) picks that fader style as well.</li>
           <li><b>Meter</b> — <b>Meter style</b> <code>Segmented</code> draws stacked blocks, every other style one solid bar;
             <b>Show textbox</b> as above.</li>
           <li><b>Knob</b> — drawn like the Q-SYS knob: the half-circle dome is as wide as the control (dome height =

@@ -4,9 +4,12 @@
 function renderFader(l, name, index, arrayCount) {
   const d = elDiv('el-ctrl el-fader pv-item', 'ctrl', 'ctrl:' + name, index);
   const ctrl = ctrlOf(name);
-  const g = qsGaugeGeom(l);
+  // Q-SYS style strings may carry the fader style as a second word ("Fader None")
+  const stWords = String(l.Style || '').trim().split(/\s+/);
+  const fs = String(l.FaderStyle || stWords[1] || 'Classic').trim().toLowerCase() || 'classic';
+  // Fader None draws the value inside the bar -> no space is reserved for a separate textbox
+  const g = qsGaugeGeom(fs === 'none' ? Object.assign({}, l, { ShowTextbox: false }) : l);
   const horiz = g.horiz, cross = g.cross, areaCross = g.areaCross;
-  const fs = String(l.FaderStyle || 'Classic').trim().toLowerCase() || 'classic';
   d.classList.add(horiz ? 'fader-h' : 'fader-v');
   qsPlainRoot(d, horiz);
 
@@ -44,8 +47,30 @@ function renderFader(l, name, index, arrayCount) {
   };
 
   if (fs === 'none') {
-    // plain bar, no thumb
-    rect('fader-bar', [0, g.areaLen], [barThick, 0], 1, trackFill, border);
+    // Q-SYS "Fader None" (measured in Q-SYS Designer): dark bar with a filled value portion
+    // in the layout Color; the value text sits centred inside the bar (Show textbox)
+    const fillColor = (typeof l.Color === 'string' && l.Color) ? l.Color : '#646464';
+    rect('fader-bar', [0, g.areaLen], [barThick, 0], 2, '#1c1c1c', border);
+    let frac = 0;
+    if (ctrl) {
+      const dv = Number(ctrl.DefaultValue), mn = Number(ctrl.Min), mx = Number(ctrl.Max);
+      if (isFinite(dv) && isFinite(mn) && isFinite(mx) && mx > mn) frac = qsClamp((dv - mn) / (mx - mn), 0, 1);
+    }
+    if (frac > 0) {
+      const fw = Math.max(2, Math.round(g.areaLen * frac));
+      rect('fader-fill', [0, fw], [barThick, 0], 2, fillColor, 'none');
+    }
+    if (l.ShowTextbox) {
+      const t = qsPart(area, 'fader-val', {
+        position: 'absolute', left: '0', top: '0', width: '100%', height: '100%',
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        color: (typeof l.TextColor === 'string' && l.TextColor) ? l.TextColor : '#ffffff',
+        fontSize: Math.max(8, Math.min(16, Math.round(l.FontSize || 12))) + 'px',
+        fontFamily: gfxFontStack(l.Font || 'Roboto'),
+        pointerEvents: 'none', whiteSpace: 'nowrap'
+      });
+      t.textContent = qsNoneValueText(ctrl);
+    }
   } else if (fs === 'tick') {
     // wide bar + thin tick plate (the thumb)
     rect('fader-bar', [0, g.areaLen], [barThick, 0], 1, trackFill, border);
@@ -69,8 +94,9 @@ function renderFader(l, name, index, arrayCount) {
   }
 
   // optional value textbox: left of a horizontal fader, below a vertical one
+  // (Fader None draws the value inside the bar instead)
   let box = null;
-  if (l.ShowTextbox) {
+  if (l.ShowTextbox && fs !== 'none') {
     box = qsValueBox(horiz ? g.boxAlong : g.boxCross, horiz ? g.boxCross : g.boxAlong,
       qsDefaultText(ctrl), Math.max(8, Math.min(12, Math.round(cross * 0.28))),
       (typeof l.TextColor === 'string' && l.TextColor) ? l.TextColor : '');
@@ -83,7 +109,7 @@ function renderFader(l, name, index, arrayCount) {
     if (box) { d.style.gap = g.gap + 'px'; d.appendChild(box); }
   }
 
-  d.title = name + ' (Fader' + (l.FaderStyle ? ' ' + l.FaderStyle : '') + ')' +
+  d.title = name + ' (Fader' + ((l.FaderStyle || stWords[1]) ? ' ' + (l.FaderStyle || stWords[1]) : '') + ')' +
     (arrayCount > 1 ? ' [' + index + '/' + arrayCount + ']' : '') +
     (l.PrettyName ? ' (' + l.PrettyName + ')' : '');
   return d;

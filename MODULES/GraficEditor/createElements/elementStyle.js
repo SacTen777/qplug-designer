@@ -155,6 +155,16 @@ function qsDefaultText(ctrl) {
   return '0';
 }
 
+// value text of a "Fader None" bar, formatted like Q-SYS Designer (integer unit -> "3",
+// float -> 3 decimals without the leading zero: 0.25 -> ".250")
+function qsNoneValueText(ctrl) {
+  const v = (ctrl && ctrl.DefaultValue !== undefined && ctrl.DefaultValue !== null && ctrl.DefaultValue !== '') ? ctrl.DefaultValue : 0;
+  if (ctrl && /integer/i.test(String(ctrl.ControlUnit || ''))) return String(Math.round(Number(v) || 0));
+  const n = Number(v);
+  if (!isFinite(n)) return String(v);
+  return n.toFixed(3).replace(/^(-?)0\./, '$1.');
+}
+
 // layered child div (absolute parts of the Q-SYS drawings)
 function qsPart(parent, cls, st) {
   const e = document.createElement('div');

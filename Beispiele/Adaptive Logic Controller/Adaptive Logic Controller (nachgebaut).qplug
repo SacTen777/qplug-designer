@@ -2,10 +2,10 @@
 -- Plugin Info
 -- ============================================================
 PluginInfo = {
-  Name = "Adaptive Logic Controller",
+  Name = "Adaptive Logic Controller TEST",
   Version = "0.5.3",
   BuildVersion = "0.5.3",
-  Id = "9d4c2f81-6b7a-4e3f-9c1d-2a5e8b7f4d61",
+  Id = "42cb0fc9-3911-4c9f-8f25-f41438c38c21",
   Author = "Isaak Matten",
   Description = "Trainable Boolean Logic",
   ShowDebug = false
@@ -30,8 +30,8 @@ end
 -- ============================================================
 function GetProperties()
   local props = {}
-  table.insert(props, { Name = "Inputs", Type = "integer", Min = 2, Max = 100, Value = 8 })
-  table.insert(props, { Name = "Outputs", Type = "integer", Min = 2, Max = 100, Value = 8 })
+  table.insert(props, { Name = "Inputs", Type = "integer", Min = 2, Max = 64, Value = 8 })
+  table.insert(props, { Name = "Outputs", Type = "integer", Min = 2, Max = 64, Value = 8 })
   return props
 end
 
@@ -98,7 +98,6 @@ function GetControlLayout(props)
   for i = 1, props["Inputs"].Value do
     layout["INPUT " .. i] = {
       PrettyName = "INPUT" .. "~ " .. i,
-      Style = "Button",
       FontSize = 11,
       Font = "Roboto",
       FontStyle = "Regular",
@@ -112,6 +111,7 @@ function GetControlLayout(props)
       ButtonStyle = "Toggle",
       ButtonVisualStyle = "Gloss",
       ZOrder = 10,
+      Style = "Button",
       Legend = "IN " .. i,
       Position = { 8, 279 + (i - 1) * 27 },
       Size = { 56, 24 }
@@ -120,7 +120,6 @@ function GetControlLayout(props)
   for i = 1, props["Outputs"].Value do
     layout["OUTPUT " .. i] = {
       PrettyName = "OUTPUT" .. "~ " .. i,
-      Style = "Button",
       FontSize = 11,
       Font = "Roboto",
       FontStyle = "Regular",
@@ -134,6 +133,7 @@ function GetControlLayout(props)
       ButtonStyle = "Toggle",
       ButtonVisualStyle = "Gloss",
       ZOrder = 11,
+      Style = "Button",
       Legend = "OUT " .. i,
       Position = { 190, 279 + (i - 1) * 27 },
       Size = { 56, 24 }
@@ -142,7 +142,6 @@ function GetControlLayout(props)
   for i = 1, props["Inputs"].Value do
     layout["FILTER " .. i] = {
       PrettyName = "FILTER" .. "~ " .. i,
-      Style = "Button",
       Color = { 102, 181, 216 },
       FontSize = 11,
       Font = "Roboto",
@@ -157,6 +156,7 @@ function GetControlLayout(props)
       ButtonStyle = "Toggle",
       ButtonVisualStyle = "Gloss",
       ZOrder = 12,
+      Style = "Button",
       Legend = "F" .. i,
       Position = { 70, 279 + (i - 1) * 27 },
       Size = { 45, 24 }
