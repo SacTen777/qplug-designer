@@ -247,6 +247,55 @@ function fillProcessNode() {
     host.appendChild(hint);
   }
 
+  // exportable control pins (Schematic): checkbox = pin shown on the node and wired
+  // as runtime Lua on export (only concrete Q-SYS controls of supported components)
+  if (info.controlPins && info.controlPins.length) {
+    const det = document.createElement('details');
+    det.className = 'pn-ctrls pn-pins';
+    const enabledCount = info.controlPins.filter(p => p.enabled).length;
+    const sum = document.createElement('summary');
+    sum.textContent = 'Control pins (Schematic) · ' + enabledCount + ' of ' + info.controlPins.length + ' enabled';
+    det.appendChild(sum);
+    const filter = document.createElement('input');
+    filter.type = 'text';
+    filter.className = 'pn-in pn-pin-filter';
+    filter.placeholder = 'Filter pins…';
+    det.appendChild(filter);
+    const list = document.createElement('div');
+    list.className = 'pn-ctrl-list';
+    info.controlPins.forEach(cp => {
+      const row = document.createElement('label');
+      row.className = 'pn-ctrl-row pn-pin-row';
+      row.dataset.pin = String(cp.pin).toLowerCase();
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = !!cp.enabled;
+      cb.addEventListener('change', () => {
+        pe.setNodeProperty(info.id, '__pin:' + cp.pin, cb.checked);
+        fillProcessNode();
+      });
+      const n = document.createElement('span');
+      n.className = 'pn-ctrl-name';
+      n.textContent = cp.pin;
+      const t = document.createElement('span');
+      t.className = 'pn-ctrl-type pn-ct-' + cp.kind;
+      t.textContent = cp.kind;
+      row.appendChild(cb);
+      row.appendChild(n);
+      row.appendChild(t);
+      row.title = 'Control "' + cp.lua + '" (' + cp.kind + ')';
+      list.appendChild(row);
+    });
+    filter.addEventListener('input', () => {
+      const q = filter.value.trim().toLowerCase();
+      list.querySelectorAll('.pn-pin-row').forEach(r => {
+        r.style.display = (!q || r.dataset.pin.indexOf(q) >= 0) ? '' : 'none';
+      });
+    });
+    det.appendChild(list);
+    host.appendChild(det);
+  }
+
   // runtime controls of the component (read-only reference for scripting)
   if (info.controls && info.controls.length) {
     const det = document.createElement('details');

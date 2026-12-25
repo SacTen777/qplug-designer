@@ -77,7 +77,18 @@ function pinNames(rule, props, side) {
   switch (rule) {
     case 'none': return [];
     case 'one': return [base];
-    case 'mc': return mcCount() === 1 ? [base] : seq(mcCount());
+    case 'mc': {
+      var n = mcCount();
+      if (n === 1) return [base];
+      // Q-SYS names the audio pins of a Multi-channel component "Input Channel 1" / "Output Channel 1"
+      // (seen in real GetWiring exports, e.g. "internal_gain Input Channel 1", "Passthrough Output Channel 2")
+      if (num('multi_channel_type', 1) === 3) {
+        var list = [];
+        for (var mi = 1; mi <= n; mi++) list.push(base + ' Channel ' + mi);
+        return list;
+      }
+      return seq(n);
+    }
     case 'n_inputs': return seq(total('n_inputs', 8, 'n_stereo_inputs'));
     case 'n_outputs':
       // output count 0 is allowed (Bin Loop: 0 to 128) -> no pins at all
@@ -119,7 +130,18 @@ var PIN_PROPS = ['n_inputs', 'n_outputs', 'n_stereo_inputs', 'n_stereo_outputs',
 // pins. The "(Mono)/(Stereo)" suffix is a preview-only socket LABEL — `name` stays the real
 // Q-SYS pin name ("Input 9") so GetWiring keeps exporting valid pin references.
 function audioSockets(entry, props, side) {
-  var names = pinNames(side === 'in' ? entry.pi : entry.po, props, side);
+  var names;
+  if (entry.t === 'meter2' && side === 'in') {
+    // Q-SYS True Peak / RMS Meter: plain input pin names (mono "Input", multi-channel "Input 1", "Input 2", ...)
+    // (real GetWiring: component named "Peak" pin "Input 1" shows up as "Peak Input 1")
+    var mc = parseInt(props.multi_channel_type, 10) || 1;
+    var cnt = mc === 1 ? 1 : (mc === 2 ? 2 : (parseInt(props.multi_channel_count, 10) || 8));
+    names = [];
+    if (cnt === 1) names.push('Input');
+    else for (var mi = 1; mi <= cnt; mi++) names.push('Input ' + mi);
+  } else {
+    names = pinNames(side === 'in' ? entry.pi : entry.po, props, side);
+  }
   var key = side === 'in' ? 'n_stereo_inputs' : 'n_stereo_outputs';
   var hasStereo = (entry.p || []).some(function (p) { return p.k === key; });
   if (!hasStereo) return names.map(function (n) { return { name: n, type: 'audio' }; });
@@ -155,9 +177,14 @@ function serializeGraph() {
   (graph._nodes || []).forEach(function (n) {
     if (n.kind === 'comp') {
       var props = {};
-      Object.keys(n.properties).forEach(function (k) { if (k !== 'name') props[k] = n.properties[k]; });
+      // internal keys (__pins = enabled control pins) are not Q-SYS component properties
+      Object.keys(n.properties).forEach(function (k) {
+        if (k === 'name' || k.indexOf('__') === 0) return;
+        props[k] = n.properties[k];
+      });
       nodes.push({
         id: n.id, kind: 'comp', name: n.properties.name, type: n.compType, props: props,
+        pins: Object.keys(n.properties.__pins || {}),   // enabled control pins (exported as runtime Lua)
         x: Math.round(n.pos[0]), y: Math.round(n.pos[1])
       });
     } else if (n.kind === 'pin') {
@@ -243,11 +270,14 @@ QCompNode.prototype.rebuildPins = function () {
   var entry = compEntry(this.compType);
   var ins = audioSockets(entry, this.properties, 'in');
   var outs = audioSockets(entry, this.properties, 'out');
-  // control pins (from the Q-SYS help "Control Pins" tables)
-  var ctrl = (typeof QSYS_CONTROL_PINS !== 'undefined' && QSYS_CONTROL_PINS[this.compType]) || [];
-  ctrl.forEach(function (p) {
-    if (p.d === 'in' || p.d === 'both') ins.push({ name: p.n, type: p.t });
-    if (p.d === 'out' || p.d === 'both') outs.push({ name: p.n, type: p.t });
+  // control pins: ONLY the exportable control pins enabled in the Properties pane
+  // (concrete Q-SYS controls of the component, wired as runtime Lua on export).
+  // Components without exportable control pins (or none enabled) show no control pins.
+  var enabled = this.properties.__pins || {};
+  controlWiringPins(this.compType, this.properties).forEach(function (p) {
+    if (!enabled[p.pin]) return;
+    ins.push({ name: p.pin, type: p.kind });
+    outs.push({ name: p.pin, type: p.kind });
   });
   applySockets(this, ins, outs);
   var rows = Math.max(ins.length, outs.length);
@@ -377,13 +407,7 @@ QControlsNode.desc = 'plugin controls (GetControls)';
 // gets one pin PER ELEMENT, named "Name 1" … "Name N" (Q-SYS numbers the array elements,
 // same names as the layout entries)
 function controlSocketNames() {
-  var out = [];
-  ((P().controls) || []).forEach(function (c) {
-    var n = Math.max(1, Math.floor((TOP.controlCount ? TOP.controlCount(c.Name) : c.Count) || 1) || 1);
-    if (n > 1) { for (var i = 1; i <= n; i++) out.push(c.Name + ' ' + i); }
-    else out.push(c.Name);
-  });
-  return out;
+  return controlSocketList(P().controls, P().properties).map(function (x) { return x.pin; });
 }
 QControlsNode.prototype.applyControls = function () {
   var ctrls = controlSocketNames();
@@ -580,6 +604,10 @@ function loadFromProject() {
         Object.keys(n.props || {}).forEach(function (k) {
           if (Object.prototype.hasOwnProperty.call(node.properties, k)) node.properties[k] = n.props[k];
         });
+        if (Array.isArray(n.pins) && n.pins.length) {
+          node.properties.__pins = {};
+          n.pins.forEach(function (p) { node.properties.__pins[p] = true; });
+        }
         node.rebuildPins();
       } else if (n.kind === 'pin') {
         node = makePinNode(n.dir || 'in', n.name || '', n.domain || '');
@@ -594,14 +622,18 @@ function loadFromProject() {
       graph.add(node);
       map[n.id] = node;
     });
+    var deadLinks = 0;
     (proc.links || []).forEach(function (l) {
       var a = map[l.from], b = map[l.to];
-      if (!a || !b) return;
+      if (!a || !b) { deadLinks++; return; }
       var o = a.findOutputSlot(l.fromPin);
       var i = b.findInputSlot(l.toPin);
-      if (o >= 0 && i >= 0) a.connect(o, b, i);
+      if (o >= 0 && i >= 0) a.connect(o, b, i); else deadLinks++;
     });
     lastSynced = JSON.stringify(proc);
+    // links whose pins no longer exist (e.g. old placeholder control pins) are dropped:
+    // the graph is the truth, only what exists on the nodes can be exported
+    if (deadLinks > 0) setTimeout(function () { syncToStore(true); }, 0);
   } finally {
     loading = false;
   }
@@ -721,14 +753,18 @@ function getNodeInfo(id) {
         tip: tip
       });
     });
-    var ctrlPins = (typeof QSYS_CONTROL_PINS !== 'undefined' && QSYS_CONTROL_PINS[entry.t]) || [];
+    var wiringPins = controlWiringPins(entry.t, n.properties);
+    var enabledPins = n.properties.__pins || {};
     return {
       id: n.id, kind: 'comp',
       title: 'Process Component: ' + n.properties.name,
       info: entry.n + '  ·  type "' + entry.t + '"  ·  ' + (n.inputs || []).length + ' in / ' + (n.outputs || []).length + ' out',
       props: props,
       noProps: !(entry.p && entry.p.length),
-      controls: ctrlPins.map(function (c) { return { name: c.n, type: c.t, dir: c.d }; })
+      // exportable control pins (checkboxes in the Properties pane; enabled pins are
+      // shown on the node and wired as runtime Lua on export)
+      controlPins: wiringPins.map(function (p) { return { pin: p.pin, lua: p.lua, kind: p.kind, enabled: !!enabledPins[p.pin] }; }),
+      controls: wiringPins.map(function (p) { return { name: p.pin, type: p.kind, dir: 'both' }; })
     };
   }
   if (n.kind === 'pin') {
@@ -758,7 +794,15 @@ function getNodeInfo(id) {
 function setNodeProperty(id, key, value) {
   var n = (graph._nodes || []).find(function (x) { return x.id === id; });
   if (!n || n.kind !== 'comp') return;
-  if (key === 'name') {
+  if (key.indexOf('__pin:') === 0) {
+    // enable / disable an exportable control pin on the node
+    var pin = key.slice(6);
+    n.properties.__pins = n.properties.__pins || {};
+    if (value) n.properties.__pins[pin] = true;
+    else delete n.properties.__pins[pin];
+    if (!Object.keys(n.properties.__pins).length) delete n.properties.__pins;
+    n.rebuildPins();
+  } else if (key === 'name') {
     var v = String(value || '').replace(/\s+/g, '_').replace(/[^A-Za-z0-9_]/g, '') || 'Comp';
     n.properties.name = v;
     n.title = v;

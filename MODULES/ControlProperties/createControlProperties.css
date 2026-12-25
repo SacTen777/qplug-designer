@@ -280,3 +280,32 @@ input:focus, select:focus { outline: 1px solid #555; }
   width: 34px;
   text-align: right;
 }
+
+/* exportable control pins (Schematic) — checkbox rows (override the pane's label style) */
+.pn-ctrls .pn-pin-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.pn-ctrls .pn-pin-row input[type="checkbox"] {
+  flex: 0 0 auto;
+  width: 12px;
+  height: 12px;
+  margin: 0;
+  accent-color: #2f8fe0;
+}
+
+.pn-ctrls .pn-pin-row .pn-ctrl-name {
+  flex: 1 1 auto;
+  text-align: left;
+}
+
+.pn-pin-filter {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 2px 0 4px 0;
+}

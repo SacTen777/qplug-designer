@@ -29,7 +29,7 @@ function contentHeight() {
   // Panel height is the configured minimum; the canvas grows if elements of the
   // ACTIVE page extend below it
   const page = P().activePage;
-  let max = Math.max(50, parseInt(P().info.Height) || 300);
+  let max = Math.max(50, parseInt(P().info.Height) || 200);
   P().graphics.forEach(g => { if (g.Page === page) max = Math.max(max, g.Position[1] + g.Size[1]); });
   Object.keys(P().layout).forEach(name => {
     const l = P().layout[name];
@@ -45,7 +45,7 @@ function contentHeight() {
 }
 function contentWidth() {
   const page = P().activePage;
-  let max = Math.max(50, parseInt(P().info.Width) || 400);
+  let max = Math.max(50, parseInt(P().info.Width) || 300);
   P().graphics.forEach(g => { if (g.Page === page) max = Math.max(max, g.Position[0] + g.Size[0]); });
   Object.keys(P().layout).forEach(name => {
     const l = P().layout[name];

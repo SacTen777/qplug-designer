@@ -40,7 +40,7 @@
       process: {
         nodes: (proc.nodes || []).map(n => ({
           id: n.id, kind: n.kind, name: n.name, type: n.type,
-          dir: n.dir, domain: n.domain, props: n.props, x: n.x, y: n.y
+          dir: n.dir, domain: n.domain, props: n.props, pins: n.pins, x: n.x, y: n.y
         })),
         links: proc.links || []
       },
@@ -64,7 +64,8 @@
     opts = opts || {};
     const pe = (typeof PROCESSEDITOR === 'function') ? PROCESSEDITOR() : null;
     const comps = (pe && pe.QSYS_PROCESS_COMPONENTS) || [];
-    const pins = (pe && pe.QSYS_CONTROL_PINS) || {};
+    // exportable control pins (Schematic + runtime Lua), expanded with the defaults
+    const pinsOf = t => (typeof controlWiringPins === 'function' ? controlWiringPins(t, {}) : []);
     if (opts.type) {
       const c = comps.find(x => x.t === opts.type);
       if (!c) throw new Error('unknown component type: ' + opts.type);
@@ -72,14 +73,14 @@
         type: c.t, name: c.n, category: c.c,
         audioIn: c.pi, audioOut: c.po,
         properties: (c.p || []).map(p => ({ key: p.k, label: p.q, type: p.ty, default: p.d, range: p.r, notes: p.no || '' })),
-        controlPins: (pins[c.t] || []).map(p => ({ name: p.n, type: p.t, dir: p.d }))
+        controlPins: pinsOf(c.t).map(p => ({ name: p.pin, lua: p.lua, kind: p.kind }))
       };
     }
     const search = String(opts.search || '').toLowerCase();
     const list = comps
       .filter(c => !search || c.n.toLowerCase().indexOf(search) >= 0 || c.t.indexOf(search) >= 0)
-      .map(c => ({ type: c.t, name: c.n, category: c.c, properties: (c.p || []).length, controls: (pins[c.t] || []).length }));
-    return { count: list.length, components: list, hint: 'call qplug_catalog with { type } for the properties and control pins of one component' };
+      .map(c => ({ type: c.t, name: c.n, category: c.c, properties: (c.p || []).length, controlPins: pinsOf(c.t).length }));
+    return { count: list.length, components: list, hint: 'controlPins = exportable control pins (with default properties); enable pins per component in the Schematic Properties pane' };
   }
 
   // ---------- validation (structural) ----------
@@ -119,6 +120,32 @@
       });
     }
     if (!opts.skipPins) (st.pins || []).forEach((p, i) => { if (!p.Name) add('error', label + 'pin #' + i + ' has no name'); });
+    // schematic control links: only links between plugin controls and exportable
+    // component control pins (or between two exportable component control pins) are
+    // exported as runtime Lua — everything else is a warning, not exported
+    if (!opts.skipProcess && st.process) {
+      const proc = st.process;
+      const byId = {};
+      (proc.nodes || []).forEach(n => { if (n && n.id != null) byId[n.id] = n; });
+      const sockMap = (typeof controlPinIndex === 'function') ? controlPinIndex(controls, st.properties || []) : {};
+      const compPin = (n, pin) => (n && n.kind === 'comp' && typeof controlWiringFind === 'function')
+        ? controlWiringFind(n.type, n.props || {}, pin) : null;
+      const nodeName = n => n.kind === 'controls' ? (n.dir === 'in' ? 'Controls-IN' : 'Controls-OUT') : n.name;
+      (proc.links || []).forEach(l => {
+        const a = byId[l.from], b = byId[l.to];
+        if (!a || !b) return;
+        if (a.kind === 'pin' || b.kind === 'pin') return;      // audio / serial wiring
+        const aPin = compPin(a, l.fromPin), bPin = compPin(b, l.toPin);
+        const touchesControls = a.kind === 'controls' || b.kind === 'controls';
+        if (!touchesControls && !aPin && !bPin) return;        // plain audio component link
+        const aOk = a.kind === 'controls' ? !!sockMap[l.fromPin] : !!aPin;
+        const bOk = b.kind === 'controls' ? !!sockMap[l.toPin] : !!bPin;
+        if (!aOk || !bOk) {
+          add('warn', label + 'control link "' + nodeName(a) + ' ' + l.fromPin + ' -> ' + nodeName(b) + ' ' + l.toPin +
+            '" is not exported — only concrete control pins of supported components can be wired (enable the control pin in the component Properties)');
+        }
+      });
+    }
   }
 
   // string literals of `return "…"` / `return '…'` statements (selector check)
@@ -381,9 +408,15 @@
       id: id, kind: 'comp', name: name, type: op.type, props: op.props || {},
       x: op.x != null ? op.x : 60, y: op.y != null ? op.y : 60
     };
+    // enabled control pins (exportable control pins of qsysControlWiring.js)
+    if (Array.isArray(op.pins)) {
+      const valid = (typeof controlWiringPins === 'function' ? controlWiringPins(op.type, node.props) : []);
+      const pins = op.pins.filter(p => valid.some(v => v.pin === p));
+      if (pins.length) node.pins = pins;
+    }
     proc.nodes.push(node);
     setProcess(proc);
-    return { id: id, name: name, type: op.type, props: node.props };
+    return { id: id, name: name, type: op.type, props: node.props, pins: node.pins || [] };
   }
 
   function removeComponentOp(op) {
@@ -415,7 +448,17 @@
   function connectOp(op) {
     const proc = procCopy();
     ensurePinNodes(proc);
-    const find = (ref) => proc.nodes.find(n => n.id === ref || (n.name && n.name === ref));
+    // Controls-IN / Controls-OUT nodes (plugin controls) exist in every process graph
+    ['in', 'out'].forEach(function (dir) {
+      if (!proc.nodes.some(n => n.kind === 'controls' && n.dir === dir)) {
+        proc.nodes.push({ id: 'mcp-controls-' + dir, kind: 'controls', dir: dir, x: dir === 'in' ? 40 : 860, y: 380 });
+      }
+    });
+    const find = (ref) => {
+      if (ref === 'Controls-IN' || ref === 'Controls') return proc.nodes.find(n => n.kind === 'controls' && n.dir === 'in');
+      if (ref === 'Controls-OUT') return proc.nodes.find(n => n.kind === 'controls' && n.dir === 'out');
+      return proc.nodes.find(n => n.id === ref || (n.name && n.name === ref));
+    };
     const a = find(op.from), b = find(op.to);
     if (!a) throw new Error('from node not found: ' + op.from);
     if (!b) throw new Error('to node not found: ' + op.to);

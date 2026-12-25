@@ -165,10 +165,10 @@
       <section id="graphic-editor" data-title="UI Editor">
         <h1>UI Editor</h1>
         <p>The UI Editor shows the plugin panel exactly as it will appear in Q-SYS Designer. The panel
-          (<b>Panel Width × Panel Height</b> from Plugin Info) sits inside a frame that looks like the plugin window
-          in Q-SYS Designer: a slate-gray title bar (<b>#708090</b>) with the plugin <b>Name</b> and a close glyph,
-          a light frame around the panel and slightly rounded bottom corners. It is purely decorative — it scales and
-          moves with the panel and is not part of the exported plugin.</p>
+          (the canvas — at least 300 × 200 px and as large as the controls and graphics need) sits inside a frame that
+          looks like the plugin window in Q-SYS Designer: a slate-gray title bar (<b>#708090</b>) with the plugin
+          <b>Name</b> and a close glyph, a light frame around the panel and slightly rounded bottom corners. It is
+          purely decorative — it scales and moves with the panel and is not part of the exported plugin.</p>
         <figure>
           <img src="img/graphic-editor.png" alt="UI Editor">
           <figcaption>UI Editor with a header, a group box, labels, a knob, a button, an LED and a fader.</figcaption>
@@ -303,11 +303,14 @@
           <tr><td><b>Description</b></td><td>Short description.</td></tr>
           <tr><td><b>Pretty name</b></td><td>Schematic block name (<code>GetPrettyName</code>). Empty = use Name.</td></tr>
           <tr><td><b>Block color</b></td><td>Colour of the plugin block in the schematic (<code>GetColor</code>).</td></tr>
-          <tr><td><b>Panel Width / Height</b></td><td>Size of the plugin panel in pixels (the UI Editor canvas).</td></tr>
           <tr><td><b>ShowDebug</b></td><td>Enables the debug output of the plugin.</td></tr>
           <tr><td><b>IsManaged</b></td><td>Adds the plugin to the managed inventory of the design.</td></tr>
           <tr><td><b>ExcludeLicense</b></td><td>Excludes the plugin from the license report.</td></tr>
         </table>
+        <p>Q-SYS plugins have <b>no panel size setting</b>: <code>PluginInfo</code> has no width/height fields (official
+          properties: Name, Version, Id, Description, BuildVersion, Author, Manufacturer, Model, IsManaged, Type,
+          ShowDebug). Q-SYS sizes the plugin panel from its controls and graphics — the panel grows with the layout.
+          The UI Editor canvas follows the same rule: at least 300 × 200 px, larger when elements reach further.</p>
 
         <h2 id="snapshots">Snapshots</h2>
         <p>A <b>snapshot</b> is a named plugin state. It stores the complete design state that Q-SYS rebuilds from the
@@ -522,7 +525,11 @@ end</code></pre>
             mono channels (e.g. a Matrix Mixer with 8 mono + 2 stereo inputs shows Input 1 … Input 8, Input 9, Input 10);
             the node labels its sockets <b>(Mono)</b> / <b>(Stereo)</b> so they are easy to tell apart. The suffix is
             display only — <code>GetWiring</code> keeps the plain Q-SYS pin names (<code>Mixer1 Input 9</code>).</li>
-          <li><b>Controls (runtime)</b> lists the component's runtime controls (name, type, direction) for scripting.</li>
+          <li><b>Control pins (Schematic)</b> — the exportable control pins of the component (checkbox list with a
+            <i>Filter pins…</i> box, e.g. type <code>input 1</code>). A ticked pin appears as a socket on the node and can be
+            wired; the title shows <i>n of m enabled</i> — see
+            <a href="#schematic-control-wiring" data-goto="process-editor">Control wiring (runtime Lua)</a>.</li>
+          <li><b>Controls (runtime)</b> lists the component's exportable runtime controls (name, type) for scripting.</li>
           <li>Components without design-time properties (e.g. <i>Ping</i>) say so and still list their runtime controls.</li>
         </ul>
       </section>
@@ -1111,8 +1118,15 @@ end</code></pre>
         <ul>
           <li>The <b>sidebar</b> lists all embeddable Q-SYS components (Audio / Control / Monitor) with a search box.</li>
           <li><b>Click</b> a component to add it, or <b>drag it onto the canvas</b> to place it at the cursor.</li>
-          <li>Each component node shows its audio pins (green/blue dots) and its <b>control pins</b> (coloured by type:
-            value, integer, bool, string, trigger).</li>
+          <li>Each component node shows its audio pins (green/blue dots) and the <b>control pins you enabled</b>
+            (<b>Properties → Control pins (Schematic)</b>, coloured by type: value, bool, string). Only concrete,
+            exportable control pins are offered — see <a href="#schematic-control-wiring" data-goto="process-editor">Control wiring</a>.</li>
+          <li><b>Pin names follow Q-SYS.</b> Channel counts come from the component properties (Input/Output Count,
+            Channels, Taps, Bands …). A Multi-channel component (Type <i>Multi-Channel</i>) names its audio pins
+            <code>Input Channel 1</code> / <code>Output Channel 1</code> …; a Stereo component numbers them
+            <code>Input 1</code>, <code>Input 2</code>; Mono keeps the plain <code>Input</code> / <code>Output</code>.
+            The True Peak / RMS Meter always uses <code>Input</code> (mono) or <code>Input 1</code>, <code>Input 2</code> …
+            Wires are exported with exactly these names (for example <code>{ "Peq Output", "Exp Input" }</code>).</li>
         </ul>
 
         <h2>Nodes that are always there</h2>
@@ -1128,11 +1142,64 @@ end</code></pre>
         <h2>Wiring</h2>
         <ul>
           <li>Drag from an <b>output</b> socket to an <b>input</b> socket to connect two nodes. Wires are coloured by pin type.</li>
-          <li>Audio connections are exported to <code>GetWiring</code>. Control and serial connections stay in the graph
-            (Q-SYS can only wire audio pins via <code>GetWiring</code>).</li>
+          <li><b>Audio</b> connections are exported to <code>GetWiring</code> (component audio pins and plugin pin nodes).</li>
+          <li><b>Control</b> connections (Controls-IN / Controls-OUT nodes ↔ enabled component control pins, or control pin →
+            control pin) are exported as <b>runtime Lua</b> — see below. Serial connections stay in the graph only.</li>
           <li>To remove a wire, drag from the connected <b>input</b> socket and drop it on empty space.</li>
           <li>Select a node and press <b>Delete</b> to remove it (locked nodes stay).</li>
           <li><b>Zoom controls</b> at the top right: zoom in, zoom out, center view (fit the graph).</li>
+        </ul>
+
+        <h2 id="schematic-control-wiring">Control wiring (runtime Lua)</h2>
+        <p>Q-SYS <code>GetWiring</code> can only wire audio/serial pins — controls of embedded components are driven from the
+          plugin runtime (<code>Controls.X.EventHandler</code> → <code>Component["control_name"].Value</code>). QPlug therefore
+          exports control links from the Schematic as runtime Lua inside the <code>if Controls then … end</code> block
+          (before your scripts), so only what can really be exported is shown and wireable:</p>
+        <ul>
+          <li>A component node offers the <b>concrete controls of that component</b> — names and captions come from
+            Q-SYS Designer <i>Tools → View Component Controls Info</i> (all embeddable components; e.g. Matrix Mixer,
+            Gain, Crossfader, Gain Ramp, Compressor, Delay, Delay Matrix Mixer, Room Combiner, Router, Loop Player, the
+            filters/EQs, the auto mixers, generators, meters and the control components). Enable the pins you need in
+            <b>Properties → Control pins (Schematic)</b> (the <i>Filter pins…</i> field narrows the list, e.g.
+            <code>input 1</code> or <code>gain</code>). Enabled pins appear as sockets (input and output side) on the node;
+            the section title shows <i>n of m enabled</i>.</li>
+          <li>Channel/number counts follow the component's properties, e.g. Matrix Mixer <code>input_1_gain</code> …
+            <code>input_8_gain</code> for 8 inputs, <code>input_1_output_1_gain</code> … for the crosspoints (counts are
+            capped at 16 channels / 32 taps or filters); Matrix Mixer <i>Label</i> pins only with <b>Label Controls</b>,
+            <i>Pan</i> pins only with <b>Pan Controls = Pan Per Input</b> <i>and</i> at least one stereo input or output
+            channel (Q-SYS hides the Pan controls on an all-mono mixer). Changing a property updates the offered pins.</li>
+          <li><b>Stereo switches add controls.</b> When a component is set to Stereo, its pin list changes like in Q-SYS
+            (from <i>View Component Controls Info</i> with the component switched to Stereo): Auto-Pan Effect gains
+            <code>Stereo Spread</code> (<code>spread</code>); Tremolo Effect gains <code>LFO Stereo Spread</code> and
+            <code>Stereo Spread</code>; Pitch Shifter Effect gains <code>Right Detected Pitch</code>
+            (<code>right_pitch</code>) and <code>Stereo Spread</code>; Signal Presence replaces <code>signal_presence</code>
+            by <code>signal_presence_1</code>, <code>signal_presence_2</code> (multi-channel: one per channel); Matrix Mixer
+            adds <code>input_N_pan</code>. The audio pin spelling itself does not change between Mono and Stereo.</li>
+          <li>Lua control names use underscores, e.g. <code>input_1_gain</code>, <code>output_2_mute</code>,
+            <code>crossfade_to_B</code>, <code>threshold_level</code>, <code>gain_a</code>, <code>to_b</code> — the pin
+            tooltip shows the name; <b>Controls (runtime)</b> lists them too.</li>
+          <li>Not offered: <i>Trigger</i>, <i>Status</i> and <i>None</i> controls (they have no value to copy),
+            <b>Custom Controls</b> (dynamic names), and <b>MDA Player</b> / <b>UCI Layer Controller</b> /
+            <b>UCI Style Controller</b> (no control list).</li>
+          <li>A wire from <b>Controls-IN</b> (plugin control) to a component pin generates:
+            <pre>Controls.Knob.EventHandler = function(ctl)
+  MatrixMixer1["input_1_gain"].Value = ctl.Value
+end
+MatrixMixer1["input_1_gain"].Value = Controls.Knob.Value</pre>
+            (value pins use <code>.Value</code>, bool pins <code>.Boolean</code>, text pins <code>.String</code>; array controls are
+            addressed as <code>Controls.Name[i]</code>).</li>
+          <li>A wire from a component pin to <b>Controls-OUT</b> puts the handler on the component control:
+            <pre>Xfade["crossfade_to_B"].EventHandler = function(ctl)
+  Controls.Led.Boolean = ctl.Boolean
+end
+Controls.Led.Boolean = Xfade["crossfade_to_B"].Boolean</pre></li>
+          <li>Control pin → control pin between two components works the same way. A link that stays inside the plugin
+            control table (<code>Controls.A → Controls.B</code>) is not a component wire and is not exported.</li>
+          <li>The generated block is written on every export (it is not stored in a script tab) — edit the wires in the
+            Schematic, not in the code. Your own scripts follow below the block and can override the handlers.</li>
+          <li>Old placeholder pins from earlier versions (<code>Cue n Gain</code>, <code>Input n Gain</code>, …) are gone:
+            links to them are dropped when a project is opened and reported by <b>Validate</b> until then. Re-enable the
+            concrete pins (e.g. <code>Input 1 Gain</code>) and wire again.</li>
         </ul>
 
         <h2>Node properties</h2>
@@ -1434,8 +1501,9 @@ Invoke-RestMethod -Method Post -Uri &quot;http://127.0.0.1:$($info.port)/rpc&quo
             <b>Design Time</b> tab (see <a href="#design-time" data-goto="design-time">Design Time tab</a>).</td></tr>
           <tr><td>A control is missing in the Q-SYS panel</td><td>The control has no layout entry (position and size) or its
             <b>Style</b> is <i>None</i>. Place it in the UI Editor and check Properties → Style.</td></tr>
-          <tr><td>The plugin panel is bigger than designed</td><td>An element lies outside the panel rectangle — the panel
-            grows to include it. Move the element inside or increase <b>Panel Width / Height</b> in Plugin Info.</td></tr>
+          <tr><td>The plugin panel is bigger than designed</td><td>Q-SYS (and the UI Editor preview) sizes the panel from
+            the controls and graphics — the canvas is at least 300 × 200 px and grows to include every element. An element
+            far out (e.g. at position 600, 500) enlarges the panel; move it closer or remove it.</td></tr>
           <tr><td>An indicator looks like a text field</td><td>Its layout has no <b>Style</b>. Set Display style to <i>Led</i>
             or <i>Indicator</i> in Properties.</td></tr>
           <tr><td>Encrypted export (<code>.qplugx2</code>) is rejected by Q-SYS</td><td>Mode V2 (<i>CoreAndEmulate</i>)

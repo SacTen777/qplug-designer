@@ -9,7 +9,7 @@ function defaultProject() {
     info: {
       Name: 'My Plugin', Version: '1.0', BuildVersion: '1.0.0.0', Id: '',
       Description: '', ShowDebug: false, Author: '', Manufacturer: '', Model: '',
-      IsManaged: false, Type: '', ExcludeLicense: false, Width: 400, Height: 300
+      IsManaged: false, Type: '', ExcludeLicense: false, Width: 300, Height: 200
     },
     prettyName: '',            // GetPrettyName(props) – empty = PluginInfo.Name
     color: '#666666',          // GetColor(props) – plugin block color in the schematic
@@ -138,7 +138,7 @@ function normalizeProject(p) {
   const info = Object.assign({
     Name: 'My Plugin', Version: '1.0', BuildVersion: '1.0.0.0', Id: '',
     Description: '', ShowDebug: false, Author: '', Manufacturer: '', Model: '',
-    IsManaged: false, Type: '', ExcludeLicense: false, Width: 400, Height: 300
+    IsManaged: false, Type: '', ExcludeLicense: false, Width: 300, Height: 200
   }, p.info || {});
   if (!info.Id || !String(info.Id).trim()) info.Id = newGuid();
   const properties = (Array.isArray(p.properties) ? p.properties : []).map(pr => {
@@ -954,11 +954,18 @@ function processToWiring(process) {
   const byId = {};
   ((process && process.nodes) || []).forEach(n => { byId[n.id] = n; });
   const isAudio = n => n && (n.kind === 'comp' || (n.kind === 'pin' && n.domain !== 'serial'));
+  // control pins of embedded components are wired as runtime Lua (see Export.js),
+  // never as GetWiring audio wiring
+  const isCtrlPin = (n, pin) => {
+    if (!n || n.kind !== 'comp' || typeof controlWiringFind !== 'function') return false;
+    return !!controlWiringFind(n.type, n.props || {}, pin);
+  };
   const lines = [];
   ((process && process.links) || []).forEach(l => {
     const a = byId[l.from], b = byId[l.to];
     if (!a || !b) return;
     if (!isAudio(a) || !isAudio(b)) return;   // control / serial nodes are not part of GetWiring
+    if (isCtrlPin(a, l.fromPin) || isCtrlPin(b, l.toPin)) return;   // control pins -> runtime Lua
     const src = a.kind === 'pin' ? a.name : (a.name + ' ' + l.fromPin);
     const dst = b.kind === 'pin' ? b.name : (b.name + ' ' + l.toPin);
     if (src && dst) lines.push(src + ' -> ' + dst);

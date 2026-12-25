@@ -115,12 +115,91 @@ var LAYOUT_KNOWN_KEYS = ['Color', 'TextColor', 'FontSize', 'Font', 'FontStyle', 
 // QSC encryption tool (used for .qplugx2) requires the runtime code to begin with
 // "if Controls then" verbatim (leading comments are allowed). Wrap the merged
 // script tabs when the user did not write that block themselves.
-function runtimeBlock(runtime) {
+function runtimeBlock(runtime, wiring) {
+  const gen = String(wiring || '').trim();
   const code = String(runtime || '').trim();
   // skip leading blank lines and comment lines
   const stripped = code.replace(/^(?:[ \t]*(?:--[^\n]*)?\r?\n)*/, '');
-  if (/^\s*if\s+Controls\s+then\b/.test(stripped)) return code;
-  return 'if Controls then\n' + (code || '  -- (no runtime code)') + '\nend';
+  if (/^\s*if\s+Controls\s+then\b/.test(stripped)) {
+    if (!gen) return code;
+    // generated control wiring goes right inside the existing "if Controls then" block
+    return code.replace(/^([ \t]*if\s+Controls\s+then\b[^\n]*\n)/,
+      '$1' + gen.split('\n').map(x => '  ' + x).join('\n') + '\n');
+  }
+  const body = [gen, code].filter(Boolean).join('\n\n');
+  return 'if Controls then\n' + (body || '  -- (no runtime code)') + '\nend';
+}
+
+// ============================================================================
+// Control wiring (Schematic -> runtime Lua)
+// Q-SYS GetWiring covers audio / serial pins only. Control links between the
+// plugin controls (Controls-IN / Controls-OUT nodes) and the control pins of
+// embedded components (or between two components) are exported as runtime Lua:
+// the source control's EventHandler copies its value to the target control,
+// plus one initial assignment. Only pins listed in qsysControlWiring.js are
+// exported (everything else is not shown in the Schematic).
+// ============================================================================
+function luaCompExpr(name) {
+  const s = String(name || '');
+  return /^[A-Za-z_][A-Za-z0-9_]*$/.test(s) && !QPLUG_LUA_WORDS[s]
+    ? s
+    : '_G[' + luaStr(s) + ']';
+}
+
+function controlWiringRuntime(project, st) {
+  if (typeof controlPinIndex !== 'function' || typeof controlWiringFind !== 'function') return '';
+  st = st || stateFromProject(project);
+  const proc = st.process || {};
+  const nodes = {};
+  (proc.nodes || []).forEach(n => { if (n && n.id != null) nodes[n.id] = n; });
+  const controls = st.controls || [];
+  const pinMap = controlPinIndex(controls, st.properties || project.properties || []);
+
+  // endpoint -> { expr, field } ; asSource: node is the wire source (output side)
+  function portOf(node, pinName, asSource) {
+    if (!node) return null;
+    if (node.kind === 'controls') {
+      // Controls-IN drives the design (control = source), Controls-OUT receives (target)
+      if (node.dir === 'out' && asSource) return null;
+      if (node.dir !== 'out' && !asSource) return null;
+      const e = pinMap[pinName];
+      if (!e) return null;
+      return { expr: qplugControlLua(e), field: qplugControlField(e.ctrl) };
+    }
+    if (node.kind === 'comp') {
+      const cp = controlWiringFind(node.type, node.props, pinName);
+      if (!cp) return null;
+      const field = cp.kind === 'bool' ? 'Boolean' : (cp.kind === 'string' ? 'String' : 'Value');
+      return { expr: luaCompExpr(node.name) + '[' + luaStr(cp.lua) + ']', field: field };
+    }
+    return null;
+  }
+
+  const sources = {};
+  const order = [];
+  (proc.links || []).forEach(l => {
+    const a = nodes[l.from], b = nodes[l.to];
+    if (!a || !b) return;
+    if (a.kind === 'pin' || b.kind === 'pin') return;          // audio / serial wiring
+    if (a.kind !== 'controls' && a.kind !== 'comp') return;
+    const src = portOf(a, l.fromPin, true);
+    const dst = portOf(b, l.toPin, false);
+    if (!src || !dst) return;
+    const key = src.expr + '.' + src.field;
+    if (!sources[key]) { sources[key] = { expr: src.expr, field: src.field, targets: [] }; order.push(key); }
+    if (!sources[key].targets.some(t => t.expr === dst.expr && t.field === dst.field)) sources[key].targets.push(dst);
+  });
+  if (!order.length) return '';
+  const L = [];
+  L.push('-- Control wiring from the Schematic (plugin controls <-> embedded components)');
+  order.forEach(k => {
+    const s = sources[k];
+    L.push(s.expr + '.EventHandler = function(ctl)');
+    s.targets.forEach(t => L.push('  ' + t.expr + '.' + t.field + ' = ctl.' + s.field));
+    L.push('end');
+    s.targets.forEach(t => L.push(t.expr + '.' + t.field + ' = ' + s.expr + '.' + s.field));
+  });
+  return L.join('\n');
 }
 
 // merge all script tabs (packed one below the other)
@@ -855,7 +934,7 @@ function buildLua(project) {
   L.push('-- ============================================================');
   L.push('-- Runtime logic (Lua)');
   L.push('-- ============================================================');
-  L.push(runtimeBlock(runtime));
+  L.push(runtimeBlock(runtime, controlWiringRuntime(project, stateOf[0])));
   L.push('');
   return L.join('\n');
 }

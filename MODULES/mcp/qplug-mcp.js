@@ -108,9 +108,12 @@ const GUIDE = `# QPlug Designer MCP – authoring guide
     HTextAlign, VTextAlign, CornerRadius, Margin, Padding, StrokeWidth, StrokeColor, Fill, Page. Image/Svg need base64 + imageType.
 - pages: add_page {name}, rename_page, remove_page, set_active_page. Every control layout and graphic has a Page (default = active page).
 - pins (GetPins): Name, Direction input|output, Domain "" (audio) or "serial".
-- components (embedded Q-SYS audio components, GetComponents): add_component {type, name, props}; connect {from, fromPin, to, toPin}.
-  from/to = component name or plugin pin name; fromPin/toPin = socket names (audio: "Input", "Input 1..n", "Output", "Output 1..n").
-  Only audio connections are exported to GetWiring (Q-SYS limitation).
+- components (embedded Q-SYS components, GetComponents): add_component {type, name, props, pins?:[...]}; connect {from, fromPin, to, toPin}.
+  from/to = component name, plugin pin name, "Controls-IN", "Controls-OUT"; fromPin/toPin = socket names (audio: "Input", "Input 1..n", "Output", "Output 1..n";
+  control pins: the concrete pin labels of qplug_catalog {type} -> controlPins).
+  Audio links go to GetWiring. Control links (plugin controls <-> component control pins, or control pin -> control pin) are exported as
+  runtime Lua (Controls.X.EventHandler -> Comp["input.1.gain"].Value / .Boolean / .String) — only concrete pins of supported components
+  (mixer, gain, crossfader, ramp) exist; a component control pin must be enabled in the node's pins list (add_component pins:[...]) to be wireable.
 - scripts: Lua tabs (name + code). The exporter wraps the runtime in "if Controls then ... end" automatically; Controls.<Name> is the control table.
 - rectifyCode: body of RectifyProperties(props) – runs in Q-SYS Designer whenever a property changes; "return props" is appended automatically.
 - snapshots: named plugin states. A snapshot stores the complete design state (controls, layout, graphics, pages, pins, schematic); activeSnapshot = id of the snapshot being edited (null = Default). Ops: add_snapshot {name}, save_snapshot {snapshot} (stores the current editor state), clear_snapshot, remove_snapshot, activate_snapshot {snapshot|null}, rename_snapshot {snapshot, name}, set_design_time {code}.
@@ -118,7 +121,7 @@ const GUIDE = `# QPlug Designer MCP – authoring guide
 
 ## Conventions & pitfalls
 - Control names: letters, digits, underscore – they become Controls.<Name> in Lua.
-- Keep elements inside the panel (info.Width x info.Height).
+- Keep elements inside a 300 x 200 area or let the layout grow; Q-SYS sizes the plugin panel from the layout (there is no panel width/height in PluginInfo — info.Width/info.Height is only the editor's minimum canvas).
 - Arrays: Count > 1 renders N copies stacked (Direction v/h, Spacing). Direction "none" = No Stacking:
   each element has its own layout in layout[name].PageElements[page]["1".."N"] (exported as explicit
   layout["NAME i"] entries with their own Position/Size/Style, no loop); CountSource is fixed then.
@@ -160,7 +163,7 @@ const APPLY_DOC = [
   "- {op:'remove_pin', index}",
   "- {op:'add_page', name?} | {op:'rename_page', name, newName} | {op:'remove_page', name} | {op:'set_active_page', name}",
   "- {op:'add_script', name, code} | {op:'set_script', name, code} | {op:'remove_script', name}",
-  "- {op:'add_component', type, name?, props?:{...}, x?, y?} | {op:'remove_component', name} | {op:'connect', from, fromPin, to, toPin} | {op:'set_process', nodes:[...], links:[...]}",
+  "- {op:'add_component', type, name?, props?:{...}, pins?:['Input 1 Gain',...], x?, y?} | {op:'remove_component', name} | {op:'connect', from, fromPin, to, toPin} (from/to: component name, pin name, 'Controls-IN', 'Controls-OUT') | {op:'set_process', nodes:[...], links:[...]}",
   "- snapshots: {op:'add_snapshot', name} | {op:'rename_snapshot', snapshot, name} | {op:'save_snapshot', snapshot} | {op:'clear_snapshot', snapshot} | {op:'remove_snapshot', snapshot} | {op:'activate_snapshot', snapshot} (null = Default) | {op:'set_design_time', code} (aliases: set_property_ctrl, set_preload)  (snapshot = name or id; save_snapshot stores the current editor state)",
   'Returns {ok, results:[{index, op, ok, result|error}]}.'
 ].join('\n');

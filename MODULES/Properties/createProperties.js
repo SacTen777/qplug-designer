@@ -37,18 +37,16 @@ function readInfo() {
   info.ShowDebug = document.getElementById('i-ShowDebug').checked;
   info.IsManaged = document.getElementById('i-IsManaged').checked;
   info.ExcludeLicense = document.getElementById('i-ExcludeLicense').checked;
-  info.Width = Math.max(50, parseInt(document.getElementById('i-PanelWidth').value) || 400);
-  info.Height = Math.max(50, parseInt(document.getElementById('i-PanelHeight').value) || 300);
 }
 
 function bindInfo() {
   ['Name', 'Version', 'BuildVersion', 'Id', 'Author', 'Manufacturer', 'Model', 'Type',
-    'Description', 'PanelWidth', 'PanelHeight'].forEach(k => {
+    'Description'].forEach(k => {
     document.getElementById('i-' + k).addEventListener('input', () => {
       readInfo();
       selfEdit();
-      if (k === 'PanelWidth' || k === 'PanelHeight' || k === 'Name' || k === 'Version') {
-        // canvas size / plugin label (UI Editor title bar) changed -> repaint the editor
+      if (k === 'Name' || k === 'Version') {
+        // plugin label (UI Editor title bar) changed -> repaint the editor
         TOP.broadcast('projectChanged');
       }
     });
@@ -105,8 +103,6 @@ function renderInfo() {
   document.getElementById('i-ShowDebug').checked = !!info.ShowDebug;
   document.getElementById('i-IsManaged').checked = !!info.IsManaged;
   document.getElementById('i-ExcludeLicense').checked = !!info.ExcludeLicense;
-  set('i-PanelWidth', info.Width || 400);
-  set('i-PanelHeight', info.Height || 300);
   const sw = document.getElementById('i-Color');
   sw.style.background = (typeof P().color === 'string' && /^#[0-9a-fA-F]{6}/.test(P().color)) ? P().color : '#666666';
   renderPluginTexts();
